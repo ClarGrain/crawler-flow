@@ -134,16 +134,16 @@
     if(!ready)throw Error('协作版本读取失败，修改已保留，请重试');
     if(id()!=='new'&&!revision){
      const remote=await api('revision?id='+encodeURIComponent(id()));
-     chooseMerge(remote);return false;
+     chooseMerge(remote);gfEditorWorkbench.markExternalSaveError('检测到保存冲突，原稿已保留');return false;
     }
     const previousId=id(),xml=editor.getXML(),name=model.getRoot().data?.get('flowName')||'未命名流程';
     const data=await api('save',{id:id()==='new'?null:id(),name,xml,revision});
-    if(data.conflict){chooseMerge(data);state.textContent='检测到保存冲突，原稿已保留';return false;}
+    if(data.conflict){chooseMerge(data);gfEditorWorkbench.markExternalSaveError('检测到保存冲突，原稿已保留');return false;}
     window.flowId=data.id;revision=data.revision;baseXml=xml;
     const url=new URL(location.href);url.searchParams.set('id',data.id);url.searchParams.delete('draft');history.replaceState(null,'',url);
     gfEditorWorkbench.acceptSaved?.(xml,previousId);state.textContent='已保存';msg('协作保存成功');
     return true;
-   }catch(e){state.textContent='保存失败，修改已保留';msg(e.message);return false;}
+   }catch(e){gfEditorWorkbench.markExternalSaveError('保存失败，修改已保留');msg(e.message);return false;}
    finally{busy=false;gfEditorWorkbench.setExternalSaving?.(false);saveButton?.removeAttribute('aria-disabled');}
   }
   window.Save=window.gfEditorSave=save;

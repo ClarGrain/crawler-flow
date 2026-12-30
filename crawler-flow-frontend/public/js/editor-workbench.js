@@ -442,7 +442,7 @@
   };
   toolbar.append(trigger);
   document.body.append(menu);
-  window.gfEditorWorkbench={isDirty,validate,showValidation,save,layout,markChanged:changed,setExternalSaving:function(on){externalSaving=!!on;},acceptSaved:function(xml,previousId){try{sessionStorage.removeItem("gf-editor-draft:"+scope+":"+(previousId||currentId()));sessionStorage.removeItem(draftKey());}catch(e){}baseline=xml;saveError=false;state.textContent=getXML()===xml?"已保存":"有未保存修改";}};
+  window.gfEditorWorkbench={isDirty,validate,showValidation,save,layout,markChanged:changed,setExternalSaving:function(on){externalSaving=!!on;if(on)saveError=false;},markExternalSaveError:function(text){saveError=true;state.textContent=text;},acceptSaved:function(xml,previousId){try{sessionStorage.removeItem("gf-editor-draft:"+scope+":"+(previousId||currentId()));sessionStorage.removeItem(draftKey());}catch(e){}baseline=xml;saveError=false;state.textContent=getXML()===xml?"已保存":"有未保存修改";}};
   function validXML(xml){if(typeof xml!=='string'||xml.length>800000)throw Error('流程大小不符合限制');const d=new DOMParser().parseFromString(xml,'text/xml');if(d.querySelector('parsererror')||d.documentElement.tagName!=='mxGraphModel'||!d.querySelector('root > mxCell[id="0"]'))throw Error('无效流程 XML');return xml;}
   let imported=false;
   const token=new URLSearchParams(location.search).get('draft');

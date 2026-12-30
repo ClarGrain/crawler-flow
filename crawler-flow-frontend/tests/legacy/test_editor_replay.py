@@ -123,6 +123,9 @@ class EditorReplayTest(unittest.TestCase):
   self.user='two'
   p.locator('.btn-save').click()
   expect(p.locator('#gf-editor-save-state')).to_contain_text('保存失败')
+  # The delayed dirty-state refresh must not erase the failed-save feedback.
+  p.wait_for_timeout(120)
+  expect(p.locator('#gf-editor-save-state')).to_contain_text('保存失败')
   self.assertEqual(self.saves,[])
   expect(p.locator('input[name=flowName]')).to_have_value('仍留在旧页的草稿')
 
