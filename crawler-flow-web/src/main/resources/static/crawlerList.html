@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>爬虫列表 · CrawlerFlow</title>
+	<link rel="icon" type="image/svg+xml" href="resources/orbit.svg">
+	<link rel="stylesheet" href="js/layui/css/layui.css" />
+	<link rel="stylesheet" href="css/layui-blue.css?v=5" />
+	<link rel="stylesheet" href="css/modern.css?v=5" />
+	<link rel="stylesheet" href="css/execution-results.css?v=5" />
+	<link rel="stylesheet" href="css/request-log.css?v=1" />
+	<script defer src="js/request-log.js?v=1"></script>
+	<script defer src="js/execution-results.js?v=12"></script>
+	<script type="text/javascript" src="js/layui/layui.all.js" ></script>
+
+	<style>
+		.gf-flow-list .layui-table-cell{height:auto;min-height:32px;white-space:normal;overflow:visible;line-height:1.5}
+		.gf-flow-list .layui-table td{vertical-align:middle;padding:14px 0}
+		.gf-flow-list .layui-table-header th{padding:13px 0}
+		.gf-flow-list .gf-flow-results{display:flex;align-items:flex-start;flex-direction:column;gap:5px;min-width:0}
+		.gf-flow-list .gf-flow-name{display:block;max-width:100%;height:auto;line-height:1.55;padding:0;margin:0;font-weight:600;overflow-wrap:anywhere;text-align:left}
+		.gf-flow-list .gf-flow-meta{font-size:11px;color:var(--gf-muted);line-height:1.6;display:block}
+		.gf-flow-list .gf-flow-meta time{font-variant-numeric:tabular-nums;white-space:nowrap}
+		.gf-flow-list .gf-result-link{font-size:12px;padding:0;line-height:1.5}
+		.gf-flow-list .gf-chip{font-size:11px;max-width:100%;white-space:normal;word-break:break-all;padding:2px 6px}
+		.gf-flow-list .gf-flow-activity{display:grid;gap:4px;font-size:12px;font-variant-numeric:tabular-nums}
+		.gf-flow-list .gf-flow-activity b{font-weight:600;color:var(--gf-ink)}
+		.gf-flow-list .gf-flow-actions{display:flex;align-items:center;justify-content:flex-end;gap:4px;white-space:nowrap}
+		.gf-flow-list .gf-flow-actions .layui-btn{padding:0 7px;font-size:12px}
+		.gf-flow-list .gf-flow-actions .btn-run{background:var(--gf-accent-soft);color:var(--gf-accent);border:1px solid color-mix(in srgb,var(--gf-accent) 20%,var(--gf-border))}
+		.gf-flow-list .gf-flow-actions .btn-run:hover{border-color:var(--gf-accent);color:var(--gf-accent)}
+		.gf-flow-list .gf-flow-actions .btn-more{border:1px solid var(--gf-border);background:var(--gf-card);color:var(--gf-muted)}
+		.gf-flow-menu{position:fixed;z-index:1000;width:166px;padding:6px;background:var(--gf-card);border:1px solid var(--gf-border);border-radius:10px;box-shadow:0 18px 48px rgba(0,0,0,.42)}
+		.gf-flow-menu[hidden]{display:none}
+		.gf-flow-menu button{display:block;width:100%;border:0;background:transparent;border-radius:6px;text-align:left;padding:8px 11px;font:inherit;font-size:12px;color:var(--gf-ink-2);cursor:pointer}
+		.gf-flow-menu button:hover,.gf-flow-menu button:focus-visible{background:var(--gf-accent-soft);color:var(--gf-accent);outline:none}
+		.gf-flow-list .gf-flow-name{font-weight:550}
+		.gf-flow-list .gf-flow-name:hover{color:var(--gf-accent)}
+		.gf-flow-list .gf-result-link{display:inline-flex;align-items:center;gap:7px;width:max-content;font-size:12px;color:var(--gf-accent);padding:2px 0}
+		.gf-flow-list .gf-result-link:after{content:"›";font:17px/1 var(--gf-font)}
+		.gf-flow-list .gf-flow-meta time,.gf-flow-list .gf-flow-activity{font-family:var(--gf-mono);font-size:11px;line-height:1.75}
+		.gf-flow-list .gf-flow-meta{font-size:11px}
+		.gf-flow-list .layui-table-header th{background:var(--gf-panel)}
+		.gf-flow-list .gf-flow-actions{gap:7px}
+		.gf-flow-menu button{padding:9px 11px;font-size:13px}
+		.gf-flow-list .gf-flow-actions .btn-run:hover{box-shadow:0 0 15px color-mix(in srgb,var(--gf-accent) 10%,transparent)}
+		.gf-flow-list .gf-chip{border-color:var(--gf-border);color:var(--gf-muted);background:var(--gf-bg)}
+		.gf-flow-list .gf-chip:hover{color:var(--gf-accent);border-color:var(--gf-accent)}
+		.gf-flow-menu .btn-remove{color:var(--gf-danger);border-top:1px solid var(--gf-border-soft);margin-top:3px;border-radius:0 0 6px 6px}
+		.gf-param-dialog{color:var(--gf-ink-2)}
+		.gf-param-dialog label{font-size:12.5px;line-height:1.7}
+		.gf-param-dialog :is(input:not([type=checkbox]),textarea,select){background:var(--gf-bg);color:var(--gf-ink);font:12px/1.6 var(--gf-mono);border-color:var(--gf-border)!important}
+		.gf-param-dialog :is(textarea,select,input):focus{outline:1px solid var(--gf-accent);outline-offset:1px}
+		.gf-param-dialog textarea::placeholder,.gf-param-dialog input::placeholder{color:var(--gf-muted)}
+		.gf-param-dialog .gf-param-output{background:var(--gf-bg);border-color:var(--gf-border)!important}
+		@media(max-width:680px){
+			.gf-flow-list .gf-page{padding:24px 16px}
+			.gf-flow-list .gf-page-head{gap:14px}
+			.gf-flow-list .gf-head-actions{display:flex;flex-wrap:wrap;gap:8px}
+			.gf-flow-list .gf-toolbar{display:flex;flex-wrap:wrap;gap:12px}
+			.gf-flow-list .gf-search{min-width:0;width:100%;flex:1 1 100%}
+			.gf-flow-list .gf-card{overflow:visible;padding:0 12px 10px}
+			.gf-flow-list .layui-table-view,.gf-flow-list .layui-table-box,.gf-flow-list .layui-table-main{width:100%!important;overflow:visible}
+			.gf-flow-list .layui-table-header,.gf-flow-list .layui-table-patch{display:none}
+			.gf-flow-list .layui-table-main .layui-table{display:block;width:100%!important;margin:0}
+			.gf-flow-list .layui-table-main colgroup{display:none}
+			.gf-flow-list .layui-table-main tbody{display:block;width:100%}
+			.gf-flow-list .layui-table-main tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"name name" "schedule activity" "enabled actions";gap:14px 12px;padding:18px 0;border-bottom:1px solid var(--gf-border)}
+			.gf-flow-list .layui-table-main tr:last-child{border-bottom:0}
+			.gf-flow-list .layui-table-main td{display:block;min-width:0;width:auto!important;padding:0;border:0}
+			.gf-flow-list .layui-table-main td:nth-child(1){grid-area:name}
+			.gf-flow-list .layui-table-main td:nth-child(2){grid-area:schedule}
+			.gf-flow-list .layui-table-main td:nth-child(3){grid-area:enabled;display:flex;align-items:center;gap:9px;text-align:left}
+			.gf-flow-list .layui-table-main td:nth-child(4){grid-area:activity}
+			.gf-flow-list .layui-table-main td:nth-child(5){grid-area:actions;align-self:center}
+			.gf-flow-list .layui-table-main td[colspan]{grid-column:1/-1}
+			.gf-flow-list .layui-table-main .layui-table-cell{width:auto!important;min-height:0;padding:0}
+			.gf-flow-list .layui-table-main td:nth-child(2)::before,.gf-flow-list .layui-table-main td:nth-child(4)::before{display:block;font-size:11px;color:var(--gf-muted);margin-bottom:6px}
+			.gf-flow-list .layui-table-main td:nth-child(2)::before{content:"定时调度"}
+			.gf-flow-list .layui-table-main td:nth-child(3)::before{content:"启用";font-size:12px;color:var(--gf-muted)}
+			.gf-flow-list .layui-table-main td:nth-child(4)::before{content:"执行信息"}
+			.gf-flow-list .gf-flow-actions{flex-wrap:wrap}
+			.gf-flow-list .gf-flow-meta{white-space:normal}
+			.gf-flow-list .gf-flow-meta time{white-space:normal}
+			.gf-flow-list .layui-table-page{height:auto;padding:12px 0 0;white-space:normal;border-top:1px solid var(--gf-border-soft)}
+			.gf-flow-list .layui-table-page .layui-laypage{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px;width:100%;white-space:normal}
+			.gf-flow-list .layui-laypage .layui-laypage-skip{margin-left:0}
+			.gf-flow-list .layui-laypage .layui-laypage-limits{margin-left:0}
+			.gf-flow-list .layui-layer-page .layui-layer-content{max-height:calc(100dvh - 150px);overflow-y:auto!important}
+			.gf-flow-list .layui-layer-page input,.gf-flow-list .layui-layer-page select{min-width:0;max-width:100%}
+		}
+	</style>
+	<link rel="stylesheet" href="css/workspace.css?v=1">
+<script defer src="js/access.js?v=4"></script>
+<link rel="stylesheet" href="css/workspace.css?v=1">
+<script defer src="js/execution-finish.js?v=2"></script>
+<link rel="stylesheet" href="css/execution-finish.css?v=1">
+</head>
+<body class="gf-flow-list">
+<script defer src="js/flow-tools.js?v=1"></script>
+<div class="gf-page">
+	<div class="gf-page-head">
+		<div><div class="gf-page-title">爬虫列表</div><div class="gf-page-sub">管理采集流程、定时调度和最近结果。</div></div>
+		<div class="gf-head-actions">
+			<button class="layui-btn" id="btn-import" type="button"><i class="layui-icon">&#xe681;</i>导入流程</button>
+			<a class="layui-btn layui-btn-normal" href="editor.html"><i class="layui-icon">&#xe654;</i>添加爬虫</a>
+		</div>
+	</div>
+	<div class="gf-toolbar">
+		<div class="gf-search" id="gf-flow-search-wrap">
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+			<input type="text" id="gf-flow-search" placeholder="搜索流程名称…" autocomplete="off">
+			<button class="gf-search-clear" id="gf-flow-clear" type="button" title="清空">✕</button>
+		</div>
+		<div class="gf-segmented" id="gf-flow-status" role="group" aria-label="状态筛选">
+			<button type="button" class="gf-on" data-enabled="">全部</button>
+			<button type="button" data-enabled="1">启用</button>
+			<button type="button" data-enabled="0">停用</button>
+		</div>
+	</div>
+	<div class="ws-filter" id="flow-tools">
+		<select id="flow-folder" aria-label="按分组筛选"><option value="">全部分组</option></select>
+		<select id="flow-tag" aria-label="按标签筛选"><option value="">全部标签</option></select>
+		<button type="button" class="ws-btn" id="flow-pinned" aria-pressed="false">☆ 仅看置顶</button>
+		<button type="button" class="ws-btn" id="flow-batch">批量管理</button>
+		<a class="ws-btn" href="trash.html">回收站</a>
+		<span class="ws-meta" id="schedule-status"></span>
+	</div>
+	<div class="gf-card"><table class="layui-table" id="table" lay-filter="table"></table></div>
+	<input type="file" id="gf-import-file" accept=".json,application/json" style="display:none">
+</div>
+<div class="gf-flow-menu" id="gf-flow-menu" role="menu" aria-label="流程操作" hidden></div>
+<script>
+	var $ = layui.$;
+	var filter = { keyword : '', enabled : '', folder:'', tag:'', pinned:'' };
+	var flowsById = Object.create(null);
+
+	function esc(v){
+		return String(v == null ? '' : v).replace(/[&<>"']/g,function(c){
+			return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+		});
+	}
+	// 后端若返回 JsonBean({code:1,...}) 则按 code 判定成败；无 code 视为成功
+	function beanOk(resp){
+		return !resp || resp.code == null || resp.code == 1 || resp.code == 0;
+	}
+	function beanMsg(resp, fallback){
+		return (resp && resp.message) || fallback;
+	}
+
+
+	function dateHtml(value, inline){
+		if(!value) return '—';
+		return '<time title="'+esc(value)+'" datetime="'+esc(String(value).replace(' ','T'))+'">'+esc(String(value).slice(0,10))+(inline ? ' ' : '<br>')+esc(String(value).slice(11,19))+'</time>';
+	}
+	var flowMenu = document.getElementById('gf-flow-menu');
+	var activeMenuButton = null;
+	var activeMenuRect = null;
+	function closeFlowMenu(){
+		flowMenu.hidden = true;
+		if(activeMenuButton) activeMenuButton.setAttribute('aria-expanded','false');
+		activeMenuButton = null;
+		activeMenuRect = null;
+	}
+	document.addEventListener('click',function(event){
+		var toggle = event.target.closest('.btn-more');
+		if(toggle){
+			if(toggle === activeMenuButton){closeFlowMenu();return;}
+			closeFlowMenu();
+			var row = flowsById[toggle.getAttribute('data-id')];
+			if(!row) return;
+			activeMenuButton = toggle;
+			flowMenu.innerHTML = [['btn-param-run','参数运行'],['btn-organize','分组与标签'],['btn-copy','复制'],['btn-export','导出'],['btn-versions','版本'],['btn-remove','删除']].map(function(action){
+				return '<button type="button" role="menuitem" class="'+action[0]+'" data-id="'+esc(row.id)+'" data-name="'+esc(row.name)+'">'+action[1]+'</button>';
+			}).join('');
+			flowMenu.hidden = false;
+			toggle.setAttribute('aria-expanded','true');
+			var rect = toggle.getBoundingClientRect();
+			activeMenuRect = rect;
+			flowMenu.style.left = Math.max(8,Math.min(rect.right - flowMenu.offsetWidth,window.innerWidth-flowMenu.offsetWidth-8))+'px';
+			flowMenu.style.top = Math.max(8,Math.min(rect.bottom+6,window.innerHeight-flowMenu.offsetHeight-8))+'px';
+			return;
+		}
+		if(event.target.closest('#gf-flow-menu button') || !event.target.closest('#gf-flow-menu')) closeFlowMenu();
+	});
+	document.addEventListener('keydown',function(event){if(event.key==='Escape'){var button=activeMenuButton;closeFlowMenu();if(button)button.focus();}});
+	window.addEventListener('resize',closeFlowMenu);
+	window.addEventListener('scroll',function(){
+		if(!activeMenuButton) return;
+		// 弹窗归还焦点时，表格可能迟发滚动事件。仅在菜单锚点移动时收起。
+		var rect = activeMenuButton.getBoundingClientRect();
+		if(!activeMenuButton.isConnected || rect.right !== activeMenuRect.right || rect.bottom !== activeMenuRect.bottom){
+			closeFlowMenu();
+		}
+	},true);
+
+	var $table = layui.table.render({
+		id : 'table',
+		elem : '#table',
+		url : 'crawler/list',
+		page : true,
+		where : Object.assign({},filter),
+		done : function(){document.dispatchEvent(new Event('gf-flow-rendered'));},
+		text : { none : '<div class="gf-empty"><div class="gf-empty-icon">◈</div><h3>没有找到流程</h3><p>换个关键词或状态筛选试试，或点击右上角新建 / 导入流程。</p></div>' },
+		parseData : function(resp){
+			var rows = (resp && resp.content) || [];
+			var count = resp && resp.totalElements != null ? resp.totalElements : rows.length;
+			// 兼容后端尚未支持 keyword / enabled 参数的情况：返回结果明显未过滤时前端再过滤本页
+			var kw = filter.keyword.toLowerCase();
+			var needClientFilter = rows.some(function(row){
+				if(kw && String(row.name || '').toLowerCase().indexOf(kw) < 0) return true;
+				if(filter.enabled !== '' && String(row.enabled) !== filter.enabled) return true;
+				return false;
+			});
+			if(needClientFilter){
+				rows = rows.filter(function(row){
+					if(kw && String(row.name || '').toLowerCase().indexOf(kw) < 0) return false;
+					if(filter.enabled !== '' && String(row.enabled) !== filter.enabled) return false;
+					return true;
+				});
+				count = rows.length;
+			}
+			flowsById = Object.create(null);
+			rows.forEach(function(row){flowsById[row.id] = row;});
+			return {
+				code : 0,
+				data : rows,
+				count : count
+			}
+		},
+		cols : [[{
+			title : '爬虫 / 结果',
+			field : 'name',
+			minWidth : 168,
+			templet : function(row){
+				return '<div class="gf-flow-results" data-flow="'+esc(row.id)+'"><a class="layui-btn layui-btn-sm gf-flow-name" href="editor.html?id='+encodeURIComponent(row.id)+'">'+esc(row.name)+'</a>'
+					+ '<button type="button" class="gf-result-link" data-result-flow="'+esc(row.id)+'">最近结果</button>'
+					+ '<span class="gf-flow-meta">创建 '+dateHtml(row.createDate, true)+'</span></div>';
+			}
+		},{
+			title : '定时调度',
+			field : 'cron',
+			width : 146,
+			templet : function(row){
+				return '<a class="gf-chip'+(row.cron?'':' gf-chip-empty')+' btn-edit-cron" data-id="'+esc(row.id)+'" data-cron="'+esc(row.cron || '')+'">'+esc(row.cron || '设置 cron')+'</a>'
+					+ '<span class="gf-flow-meta">下次 '+dateHtml(row.nextExecuteTime)+'</span>';
+			}
+		},{
+			title : '启用',
+			field : 'enabled',
+			width : 66,
+			align : 'center',
+			templet : function(row){
+				return '<input type="checkbox" data-cron="'+esc(row.cron||'')+'" name="switch" lay-skin="switch" value="'+esc(row.id)+'" '+(row.enabled == 1 ? 'checked':'')+'>';
+			}
+		},{
+			title : '执行信息',
+			field : 'lastExecuteTime',
+			width : 152,
+			templet : function(row){
+				return '<div class="gf-flow-activity"><span>已运行 <b>'+esc(row.executeCount == null ? 0 : row.executeCount)+'</b> 次</span>'
+					+ '<span class="gf-flow-meta">上次 '+dateHtml(row.lastExecuteTime)+'</span></div>';
+			}
+		},{
+			title : '操作',
+			width : 144,
+			align : 'right',
+			templet : '#buttons'
+		}]]
+	});
+
+	function reloadTable(){
+		$table.reload({
+			where : Object.assign({},filter),
+			page : { curr : 1 }
+		});
+	}
+
+	// 搜索：输入防抖 + 回车立即
+	var searchTimer = null;
+	$('#gf-flow-search').on('input',function(){
+		$('#gf-flow-search-wrap').toggleClass('has-value', !!this.value);
+		var value = this.value;
+		clearTimeout(searchTimer);
+		searchTimer = setTimeout(function(){
+			filter.keyword = $.trim(value);
+			reloadTable();
+		}, 300);
+	}).on('keydown',function(e){
+		if(e.keyCode == 13){
+			clearTimeout(searchTimer);
+			filter.keyword = $.trim(this.value);
+			reloadTable();
+		}
+	});
+	$('#gf-flow-clear').on('click',function(){
+		$('#gf-flow-search').val('').focus();
+		$('#gf-flow-search-wrap').removeClass('has-value');
+		filter.keyword = '';
+		reloadTable();
+	});
+	// 状态筛选
+	$('#gf-flow-status').on('click','button',function(){
+		$(this).addClass('gf-on').siblings().removeClass('gf-on');
+		filter.enabled = $(this).data('enabled') == null ? '' : String($(this).data('enabled'));
+		reloadTable();
+	});
+
+	// 导入流程：选 JSON 文件后 POST /crawler/import（JSON 请求体）
+	$('#btn-import').on('click',function(){
+		$('#gf-import-file').val('').click();
+	});
+	$('#gf-import-file').on('change',function(){
+		var file = this.files && this.files[0];
+		if(!file) return;
+		var reader = new FileReader();
+		reader.onload = function(){
+			var text = String(reader.result || '');
+			try{
+				JSON.parse(text);
+			}catch(e){
+				layui.layer.msg('导入失败：文件不是合法的 JSON');
+				return;
+			}
+			var loading = layui.layer.load(2);
+			$.ajax({
+				url : 'crawler/import',
+				type : 'post',
+				contentType : 'application/json;charset=UTF-8',
+				data : text,
+				success : function(resp){
+					layui.layer.close(loading);
+					if(beanOk(resp)){
+						layui.layer.msg('导入成功',{time : 800},function(){ reloadTable(); });
+					}else{
+						layui.layer.msg('导入失败：' + beanMsg(resp,'未知错误'));
+					}
+				},
+				error : function(xhr){
+					layui.layer.close(loading);
+					layui.layer.msg('导入失败' + (xhr && xhr.status ? '（HTTP ' + xhr.status + '，接口可能尚未就绪）' : ''));
+				}
+			});
+		};
+		reader.onerror = function(){ layui.layer.msg('读取文件失败'); };
+		reader.readAsText(file);
+	});
+
+	layui.form.on('switch',function(e){
+		if(e.elem.checked && !$(e.elem).data('cron')){
+			layui.layer.msg('cron表达式不能为空！');
+			e.elem.checked = false;
+			layui.form.render();
+			return;
+		}
+		var input=e.elem, on=input.checked;
+		input.disabled=true;
+		layui.form.render('checkbox');
+		$.ajax({
+			url : 'crawler/' + (on ? 'start': 'stop'),
+			type : 'POST',
+			data : { id:input.value },
+			success : function(resp) {
+				if(resp && resp.code != null && resp.code !== 1){
+					failed(resp.message);
+					return;
+				}
+				layui.layer.msg((on ? '启用': '禁用') + '成功');
+				$table.reload();
+			},
+			error : function(xhr){ failed(xhr.responseJSON && xhr.responseJSON.message); },
+			complete : function(){input.disabled=false;layui.form.render('checkbox');}
+		});
+		function failed(reason){
+			input.checked=!on;
+			layui.layer.msg(esc(reason || '调度操作失败，已恢复开关'));
+		}
+	})
+	$("body").on('click','.btn-remove',function(){
+		var id = $(this).data('id');
+		layui.layer.confirm('将「'+esc($(this).attr('data-name'))+'」移入回收站？恢复后调度保持关闭，历史运行和版本会保留。',{
+			title : '删除'
+		},function(index){
+			$table.reload();
+			$.ajax({
+				url : 'crawler/remove',
+				type : 'POST',
+				data : {
+					id : id
+				},
+				success : function(){
+					layui.layer.msg('已移入回收站',{time : 500},function(){
+						$table.reload();
+					})
+				},
+				error : function(xhr){
+					layui.layer.msg(esc(xhr.responseJSON && xhr.responseJSON.message || '移入回收站失败'))
+				}
+			})
+			layui.layer.close(index);
+		})
+	}).on('click','.btn-run',function(){
+		var id = $(this).data('id');
+		layui.layer.confirm('您确定要手动运行一次该爬虫吗？',{
+			title : '运行任务'
+		},function(index){
+			$.ajax({
+				url : 'crawler/run',
+				type : 'POST',
+				data : {id:id},
+				success : function(resp){
+					var data=resp && resp.data;
+					if(!data || !data.executionId) {
+						layui.layer.msg(esc(resp && resp.message || '任务未返回执行编号，请查看运行记录'));
+						return;
+					}
+					$table.reload();
+					if(data.reused) layui.layer.msg('该流程已经在运行，已打开原任务');
+					// 与记录页共用结果弹窗，跟踪本次提交返回的执行编号。
+					window.gfOpenResult(data.executionId);
+				},
+				error : function(xhr){
+					layui.layer.msg(esc(xhr.responseJSON && xhr.responseJSON.message || '提交失败'));
+				}
+			});
+			layui.layer.close(index);
+		})
+	}).on('click','.btn-copy',function(){
+		var id = $(this).data('id');
+		var loading = layui.layer.load(2);
+		$.ajax({
+			url : 'crawler/copy',
+			data : { id : id },
+			success : function(resp){
+				layui.layer.close(loading);
+				if(beanOk(resp)){
+					layui.layer.msg('复制成功',{time : 600},function(){ reloadTable(); });
+				}else{
+					layui.layer.msg('复制失败：' + beanMsg(resp,'未知错误'));
+				}
+			},
+			error : function(xhr){
+				layui.layer.close(loading);
+				layui.layer.msg('复制失败' + (xhr && xhr.status ? '（HTTP ' + xhr.status + '，接口可能尚未就绪）' : ''));
+			}
+		})
+	}).on('click','.btn-export',function(){
+		var id = $(this).data('id');
+		var name = $(this).data('name') || ('crawler-flow-' + id);
+		fetch('crawler/export?id=' + encodeURIComponent(id), { headers : { 'Accept' : 'application/json' } })
+			.then(function(r){
+				if(!r.ok) throw new Error('HTTP ' + r.status);
+				var disposition = r.headers.get('Content-Disposition') || '';
+				var match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+				var filename = match ? decodeURIComponent(match[1]) : (name + '.json');
+				return r.blob().then(function(blob){ return { blob : blob, filename : filename }; });
+			})
+			.then(function(result){
+				var url = URL.createObjectURL(result.blob);
+				var a = document.createElement('a');
+				a.href = url;
+				a.download = result.filename;
+				document.body.appendChild(a);
+				a.click();
+				a.remove();
+				setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+				layui.layer.msg('导出成功');
+			})
+			.catch(function(e){
+				layui.layer.msg('导出失败（' + e.message + '，接口可能尚未就绪）');
+			});
+	}).on('click','.btn-edit-cron',function(){
+		var id = $(this).data('id');
+		var value = $(this).data('cron') || '';
+		layer.open({
+			type: 2,
+			title: '设置定时调度',
+			area: [Math.min(830, window.innerWidth - 24) + 'px', Math.min(646, window.innerHeight - 32) + 'px'],
+			fixed: false, //不固定
+			maxmin: true,
+			content: 'editCron.html?id=' + id + '&cron=' + value
+		});
+	})
+
+	$(document).on('click','.btn-versions',function(){
+		var id=$(this).data('id'),name=$(this).data('name');
+		if(window.parent&&window.parent!==window&&window.parent.layui){
+			window.parent.layui.element.tabAdd('admin-tab',{title:'版本管理',content:'<iframe src="versions.html?id='+encodeURIComponent(id)+'&name='+encodeURIComponent(name)+'" width="100%" height="100%" frameborder="0"></iframe>',id:'versions-'+id});
+			window.parent.layui.element.tabChange('admin-tab','versions-'+id);
+		}else{ location.href='versions.html?id='+encodeURIComponent(id)+'&name='+encodeURIComponent(name); }
+	});
+</script>
+<script type="text/html" id="buttons">
+	<div class="gf-flow-actions">
+		<button type="button" class="layui-btn layui-btn-sm btn-run" data-id="{{d.id}}">手动运行</button>
+		<button type="button" class="layui-btn layui-btn-sm btn-more" data-id="{{d.id}}" aria-label="更多操作" aria-haspopup="menu" aria-expanded="false">更多 ···</button>
+	</div>
+</script>
+<script type="text/javascript" src="js/batch2-list.js?v=12"></script>
+</body>
+</html>

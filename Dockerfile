@@ -6,15 +6,15 @@ WORKDIR /build
 
 # 先拷贝 pom 预下载依赖，利用层缓存（源码变更时不必重新拉依赖）
 COPY pom.xml ./
-COPY web-crawler-flow-api/pom.xml web-crawler-flow-api/
-COPY web-crawler-flow-core/pom.xml web-crawler-flow-core/
-COPY web-crawler-flow-web/pom.xml web-crawler-flow-web/
+COPY crawler-flow-api/pom.xml crawler-flow-api/
+COPY crawler-flow-core/pom.xml crawler-flow-core/
+COPY crawler-flow-web/pom.xml crawler-flow-web/
 RUN --mount=type=cache,target=/root/.m2 \
     mvn -B -q dependency:go-offline -DskipTests || true
 
-COPY web-crawler-flow-api/src web-crawler-flow-api/src
-COPY web-crawler-flow-core/src web-crawler-flow-core/src
-COPY web-crawler-flow-web/src web-crawler-flow-web/src
+COPY crawler-flow-api/src crawler-flow-api/src
+COPY crawler-flow-core/src crawler-flow-core/src
+COPY crawler-flow-web/src crawler-flow-web/src
 RUN --mount=type=cache,target=/root/.m2 \
     mvn -B clean package -DskipTests
 
@@ -30,7 +30,7 @@ RUN apt-get update \
  && mkdir -p /app/artifacts \
  && chown app:app /app /app/artifacts
 
-COPY --from=build --chown=app:app /build/web-crawler-flow-web/target/web-crawler-flow.jar /app/web-crawler-flow.jar
+COPY --from=build --chown=app:app /build/crawler-flow-web/target/crawler-flow.jar /app/crawler-flow.jar
 
 USER app
 EXPOSE 8088
@@ -44,4 +44,4 @@ ENV DB_URL="jdbc:mysql://localhost:3306/crawlerflow?useSSL=false&allowPublicKeyR
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
     CMD curl -fsS http://127.0.0.1:8088/ > /dev/null || exit 1
 
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/web-crawler-flow.jar"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/crawler-flow.jar"]

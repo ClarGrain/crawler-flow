@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 860" width="1440" height="860" role="img" aria-labelledby="title desc">
-<title id="title">web-crawler-flow 功能架构</title><desc id="desc">可视化采集编排、统一执行队列、安全试跑和数据治理能力的示意图，不是运行界面截图。</desc>
+<title id="title">crawler-flow 功能架构</title><desc id="desc">可视化采集编排、统一执行队列、安全试跑和数据治理能力的示意图，不是运行界面截图。</desc>
 <defs>
   <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0b1326"/><stop offset="1" stop-color="#111d36"/></linearGradient>
   <linearGradient id="accent" x2="1" y2="0"><stop stop-color="#65a7ff"/><stop offset="1" stop-color="#69e7cb"/></linearGradient>
@@ -17,7 +17,7 @@
 <rect width="1440" height="860" rx="24" fill="url(#grid)"/>
 <g transform="translate(56 42)">
  <rect width="6" height="105" rx="3" fill="url(#accent)"/>
- <text class="tag" x="24" y="19">WEB-CRAWLER-FLOW / SYSTEM OVERVIEW</text>
+ <text class="tag" x="24" y="19">CRAWLER-FLOW / SYSTEM OVERVIEW</text>
  <text class="title" x="24" y="70">可视化采集，从编排到可信交付</text>
  <text class="sub" x="24" y="107">JDK 17 · Spring Boot 3.5 · MySQL 8 · Quartz · Docker Compose</text>
  <rect x="1130" y="9" width="194" height="42" rx="21" fill="#142a38" stroke="#3c8c88"/>

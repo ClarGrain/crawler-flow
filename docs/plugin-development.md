@@ -1,6 +1,6 @@
 # 插件开发指南
 
-web-crawler-flow 支持通过 Java SPI（`java.util.ServiceLoader`）加载外部插件，无需修改
+crawler-flow 支持通过 Java SPI（`java.util.ServiceLoader`）加载外部插件，无需修改
 平台源码即可扩展表达式函数、变量方法与流程节点。插件 jar 放到应用 classpath
 后重启即可生效，加载结果可在 `GET /crawler/plugins` 查看。
 
@@ -12,7 +12,7 @@ web-crawler-flow 支持通过 Java SPI（`java.util.ServiceLoader`）加载外�
 | 变量方法扩展 | `org.crawler.flow.executor.FunctionExtension` | 给某类变量新增链式方法 | `${变量.方法(参数)}` |
 | 自定义节点 | `org.crawler.flow.executor.ShapeExecutor` | 新增一种流程节点（shape） | 编辑器中拖拽使用，引擎按 shape 分发执行 |
 
-三个接口都定义在 `web-crawler-flow-api` 模块中，插件工程只需依赖该模块
+三个接口都定义在 `crawler-flow-api` 模块中，插件工程只需依赖该模块
 （Java 17）。
 
 ## 接口说明
@@ -172,9 +172,9 @@ META-INF/services/org.crawler.flow.executor.ShapeExecutor
 
 打包与部署：
 
-1. 插件工程依赖 `web-crawler-flow-api`（版本与平台一致），`mvn package` 打成 jar；
+1. 插件工程依赖 `crawler-flow-api`（版本与平台一致），`mvn package` 打成 jar；
 2. 把插件 jar 放到应用 classpath（例如与应用 jar 同目录并以
-   `java -cp web-crawler-flow.jar:my-plugin.jar ...` 启动，或放入部署环境约定的
+   `java -cp crawler-flow.jar:my-plugin.jar ...` 启动，或放入部署环境约定的
    classpath 目录）；
 3. 重启应用，启动时通过 `ServiceLoader` 扫描并加载三类扩展；
 4. 访问 `GET /crawler/plugins` 确认插件已被加载（函数前缀、扩展类型、
@@ -202,5 +202,5 @@ META-INF/services/org.crawler.flow.executor.ShapeExecutor
   实现类不要保存可变共享状态；确有共享状态时让 `isThread()` 返回 `false`。
 - **异常处理**：`execute` 中抛出的异常会让当前节点执行失败并记入运行记录，
   可预期的业务问题建议用 `context.error(...)` 记录后降级处理。
-- **版本兼容**：插件按 Java 17 编译，`web-crawler-flow-api` 版本与部署的平台
+- **版本兼容**：插件按 Java 17 编译，`crawler-flow-api` 版本与部署的平台
   版本保持一致；升级平台后建议重新编译插件并复查 `/crawler/plugins`。

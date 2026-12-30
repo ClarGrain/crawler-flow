@@ -81,7 +81,7 @@ CI 的 build job 执行 `mvn -B clean package`，Surefire 默认包含 `**/*Test
 ### 样式截图与规范
 
 - 规范：[design-system.md](design-system.md)（`--gf-*` 令牌唯一来源、gf-page/gf-card/gf-stat 骨架、焦点可见、reduced-motion、≤860px 响应式）。
-- 截图（v9，美化后）：`~/workspace/your_files/web-crawler-flow-screenshots/v9/` 下 dashboard.png / market.png / platform.png / templates.png；仓库内 `docs/images/` 为 dashboard/editor/functions/list + preview.gif。截图时静态服务器接口 404 空状态属预期，版式/令牌以截图为准、数据以 CI 为准。
+- 截图（v9，美化后）：`~/workspace/your_files/crawler-flow-screenshots/v9/` 下 dashboard.png / market.png / platform.png / templates.png；仓库内 `docs/images/` 为 dashboard/editor/functions/list + preview.gif。截图时静态服务器接口 404 空状态属预期，版式/令牌以截图为准、数据以 CI 为准。
 
 ### 外网验证站点 / 频率 / robots
 
@@ -91,4 +91,4 @@ CI 的 build job 执行 `mvn -B clean package`，Surefire 默认包含 `**/*Test
 
 ### Compose 14 项含全新卷与重启确认
 
-`CiComposeVerifyMain`（CI 实跑 passed=14 failed=0）逐项：1 定位 compose 文件；2 全新卷冷启动（先 down -v + 删同名容器/卷 `web-crawler-flow-mysql-data` 后 `up -d --build`）；3 登录页 200；4 首页未登录 302/200；5 流程列表未登录 401/200；6 表数≥15（初始化脚本自动导入）；7 种子流程 sp_flow≥1；8 app health=healthy；9 冷启动登录 admin+示例流程「抓取每日菜价」可见；10 app 容器 restart；11 重启后登录页 200；12 重启后表数≥15；13 重启后种子流程≥1；14 重启后登录+示例流程可见（数据不丢）。确认含全新数据卷与重启不丢两项。
+`CiComposeVerifyMain`（CI 实跑 passed=14 failed=0）逐项：1 定位 compose 文件；2 全新卷冷启动（先 down -v + 删同名容器/卷 `crawler-flow-mysql-data` 后 `up -d --build`）；3 登录页 200；4 首页未登录 302/200；5 流程列表未登录 401/200；6 表数≥15（初始化脚本自动导入）；7 种子流程 sp_flow≥1；8 app health=healthy；9 冷启动登录 admin+示例流程「抓取每日菜价」可见；10 app 容器 restart；11 重启后登录页 200；12 重启后表数≥15；13 重启后种子流程≥1；14 重启后登录+示例流程可见（数据不丢）。确认含全新数据卷与重启不丢两项。

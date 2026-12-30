@@ -27,8 +27,8 @@ jobs:
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
-          name: web-crawler-flow-jar
-          path: web-crawler-flow-web/target/web-crawler-flow.jar
+          name: crawler-flow-jar
+          path: crawler-flow-web/target/crawler-flow.jar
           if-no-files-found: error
 
   docker:
@@ -53,8 +53,8 @@ jobs:
           context: .
           push: ${{ vars.GF_PUSH_IMAGE == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: |
-            ghcr.io/clargrain/web-crawler-flow:latest
-            ghcr.io/clargrain/web-crawler-flow:${{ github.sha }}
+            ghcr.io/clargrain/crawler-flow:latest
+            ghcr.io/clargrain/crawler-flow:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -80,14 +80,14 @@ jobs:
           java-version: '17'
           cache: maven
       - name: Compile verify test
-        run: mvn -B -pl web-crawler-flow-core -am test-compile -DskipTests
+        run: mvn -B -pl crawler-flow-core -am test-compile -DskipTests
       - name: Install api module (classpath resolution needs it in local repo)
-        run: mvn -B -pl web-crawler-flow-api -am install -DskipTests
+        run: mvn -B -pl crawler-flow-api -am install -DskipTests
       - name: Build classpath
-        run: mvn -B -q dependency:build-classpath -Dmdep.outputFile=/tmp/cp.txt -pl web-crawler-flow-core
+        run: mvn -B -q dependency:build-classpath -Dmdep.outputFile=/tmp/cp.txt -pl crawler-flow-core
       - name: Run DB four scenarios on real MySQL
         run: |
-          CP=web-crawler-flow-core/target/test-classes:web-crawler-flow-core/target/classes:web-crawler-flow-api/target/classes:$(cat /tmp/cp.txt)
+          CP=crawler-flow-core/target/test-classes:crawler-flow-core/target/classes:crawler-flow-api/target/classes:$(cat /tmp/cp.txt)
           java -Dfile.encoding=UTF-8 \
             -Ddbverify.mysql.base=jdbc:mysql://127.0.0.1:3306 \
             -Ddbverify.mysql.user=root -Ddbverify.mysql.password=root_verify \

@@ -2,11 +2,11 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.crawler.flow</groupId>
-	<artifactId>web-crawler-flow</artifactId>
+	<artifactId>crawler-flow</artifactId>
 	<version>1.0.0</version>
 	<packaging>pom</packaging>
-	<name>web-crawler-flow</name>
-	<url>https://github.com/ClarGrain/web-crawler-flow</url>
+	<name>crawler-flow</name>
+	<url>https://github.com/ClarGrain/crawler-flow</url>
 
 	<parent>
 		<groupId>org.springframework.boot</groupId>
@@ -47,8 +47,8 @@
 		</plugins>
 	</build>
 	<modules>
-		<module>web-crawler-flow-api</module>
-		<module>web-crawler-flow-core</module>
-		<module>web-crawler-flow-web</module>
+		<module>crawler-flow-api</module>
+		<module>crawler-flow-core</module>
+		<module>crawler-flow-web</module>
   </modules>
 </project>

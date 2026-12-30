@@ -1,4 +1,4 @@
-# web-crawler-flow 一键部署：应用 + MySQL 8
+# crawler-flow 一键部署：应用 + MySQL 8
 # 用法：docker compose up -d --build，然后访问 http://localhost:8088
 # 可在同目录 .env 中覆盖 DB_PASSWORD / DB_USERNAME / APP_PORT 等变量。
 services:
@@ -6,8 +6,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: web-crawler-flow:latest
-    container_name: web-crawler-flow-app
+    image: crawler-flow:latest
+    container_name: crawler-flow-app
     restart: unless-stopped
     ports:
       - "${APP_BIND_HOST:-127.0.0.1}:${APP_PORT:-8088}:8088"
@@ -20,7 +20,7 @@ services:
       GF_PRODUCTION: "${GF_PRODUCTION:-false}"
       GF_ADMIN_USERNAME: "${GF_ADMIN_USERNAME:-admin}"
       GF_ADMIN_PASSWORD: "${GF_ADMIN_PASSWORD:-admin123}"
-      GF_EXPORT_SECRET: "${GF_EXPORT_SECRET:-web-crawler-flow-change-me}"
+      GF_EXPORT_SECRET: "${GF_EXPORT_SECRET:-crawler-flow-change-me}"
       GF_CREDENTIAL_KEY: "${GF_CREDENTIAL_KEY:-}"
       GF_CREDENTIAL_KEY_PREVIOUS: "${GF_CREDENTIAL_KEY_PREVIOUS:-}"
       GF_COOKIE_SECURE: "${GF_COOKIE_SECURE:-${GF_PRODUCTION:-false}}"
@@ -38,7 +38,7 @@ services:
 
   mysql:
     image: mysql:8.0
-    container_name: web-crawler-flow-mysql
+    container_name: crawler-flow-mysql
     restart: unless-stopped
     command:
       - --character-set-server=utf8mb4
@@ -65,6 +65,6 @@ services:
 
 volumes:
   mysql-data:
-    name: web-crawler-flow-mysql-data
+    name: ${MYSQL_VOLUME_NAME:-crawler-flow-mysql-data}
   app-artifacts:
-    name: web-crawler-flow-app-artifacts
+    name: ${ARTIFACT_VOLUME_NAME:-crawler-flow-app-artifacts}

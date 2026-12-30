@@ -1,6 +1,6 @@
 # 星轨主题
 
-颜色、间距和字体以 `web-crawler-flow-web/src/main/resources/static/css/modern.css` 的 `:root` 为准。页面先加载组件库，再加载共享样式和页面样式。更换共享样式的缓存版本时，同步更新全部 HTML 入口。
+颜色、间距和字体以 `crawler-flow-web/src/main/resources/static/css/modern.css` 的 `:root` 为准。页面先加载组件库，再加载共享样式和页面样式。更换共享样式的缓存版本时，同步更新全部 HTML 入口。
 
 ## 颜色和排版
 

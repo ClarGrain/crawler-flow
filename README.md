@@ -1,4 +1,4 @@
-# web-crawler-flow
+# crawler-flow
 
 可视化数据采集与流程编排平台。拖拽节点完成网页/API 请求、结构化提取、字段映射与清洗、条件循环、数据输出、文件导出、通知及定时调度。支持安全小样本试跑、统一任务队列、断点续跑、版本回滚、数据治理、凭据库、多租户隔离与角色权限；在仪表盘、任务中心、运行记录、数据中心、告警中心查看执行状态，并可通过插件机制扩展函数与节点。
 
@@ -158,10 +158,10 @@ MySQL 8（流程、租户、版本、执行记录、正式/临时输出、凭据
 ## 项目结构
 
 ```
-web-crawler-flow
-├── web-crawler-flow-api    # 模型、上下文、执行器接口与工具函数
-├── web-crawler-flow-core   # 流程引擎、表达式解析、定时任务、数据持久化
-├── web-crawler-flow-web    # Web 入口、控制器与可视化编辑器前端
+crawler-flow
+├── crawler-flow-api    # 模型、上下文、执行器接口与工具函数
+├── crawler-flow-core   # 流程引擎、表达式解析、定时任务、数据持久化
+├── crawler-flow-web    # Web 入口、控制器与可视化编辑器前端
 ├── db                 # 全新数据库初始化脚本
 ├── docs               # 功能使用、插件开发、模板与验收证据
 └── .github/workflows  # 自动构建及集成验证
@@ -200,7 +200,7 @@ mysql -u root -p crawlerflow < db/crawlerflow.sql
 
 ```bash
 mvn clean package
-java -jar web-crawler-flow-web/target/web-crawler-flow.jar
+java -jar crawler-flow-web/target/crawler-flow.jar
 ```
 
 启动后访问 http://localhost:8088 进入登录页。初始本地演示账号见「账号与权限」；生产必须配置独立密码、密钥和 HTTPS。
@@ -215,7 +215,7 @@ docker compose up -d --build
 
 启动后访问 http://localhost:8088 。首次启动时 MySQL 会自动执行 `db/crawlerflow.sql`
 初始化表结构与示例流程（「爬取码云GVP」「抓取每日菜价」），数据保存在 Docker
-数据卷 `web-crawler-flow-mysql-data` 中，重启不丢失。应用附件、Excel 等 `/app/artifacts` 目录的数据写入 `web-crawler-flow-app-artifacts` 卷。
+数据卷 `crawler-flow-mysql-data` 中，重启不丢失。应用附件、Excel 等 `/app/artifacts` 目录的数据写入 `crawler-flow-app-artifacts` 卷。
 
 常用操作：
 
@@ -256,12 +256,12 @@ docker compose down -v       # 停止并删除数据卷，下次启动会重新�
   `crawlerflow` 库。
 - 初始化脚本只在数据卷为空时执行一次；不要将包含初始建表和种子数据的
   `db/crawlerflow.sql` 直接导入已有数据库。存量更新前备份并按版本迁移，不能通过删除数据卷代替迁移。
-- 只想单独构建应用镜像：`docker build -t web-crawler-flow .`，运行时通过
+- 只想单独构建应用镜像：`docker build -t crawler-flow .`，运行时通过
   `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` 环境变量指向已有 MySQL。
 
 ## 配置说明
 
-主要配置位于 `web-crawler-flow-web/src/main/resources/application.properties`：
+主要配置位于 `crawler-flow-web/src/main/resources/application.properties`：
 
 | 配置项 | 说明 | 默认值 |
 | --- | --- | --- |
@@ -302,22 +302,24 @@ MIT License
 
 ## 迁移与命名说明
 
-本项目从原仓库最新已验证版本完整迁移，保留原有功能与测试。Maven 模块统一为 `web-crawler-flow-api/core/web`，Java 包为 `org.crawler.flow`，REST 入口为 `/crawler/…`，应用配置前缀为 `crawler.*`，默认数据库为 `crawlerflow`。既有 `GF_*` 环境变量名保持兼容。
+本项目从原仓库最新已验证版本完整迁移，保留原有功能与测试。Maven 模块统一为 `crawler-flow-api/core/web`，Java 包为 `org.crawler.flow`，REST 入口为 `/crawler/…`，应用配置前缀为 `crawler.*`，默认数据库为 `crawlerflow`。既有 `GF_*` 环境变量名保持兼容。
 
-如已有部署，请先备份数据库和附件目录，再另行规划数据迁移、连接串及 API 调用方切换；新项目默认使用独立容器和数据卷，不会自动迁移或删除原部署数据。外部 SPI 插件需使用新的 API 坐标、包名和服务注册文件重新编译。历史验证记录仅用于说明迁移前基线，不能替代新仓库验收。
+如已有部署，请先备份数据库和附件目录，再另行规划数据迁移、连接串及 API 调用方切换；新项目默认使用独立容器和数据卷，不会自动迁移或删除原部署数据。外部 SPI 插件需使用新的 API 坐标、包名和服务注册文件重新编译。历史验证记录仅用于说明基线，不能替代当前提交验收。
+
+已部署早期命名版本时，请在改名前停止原容器并备份数据库与附件。若继续使用原数据卷，可通过 `MYSQL_VOLUME_NAME`、`ARTIFACT_VOLUME_NAME` 指定现有卷名（先用 `docker volume ls` 确认），并保留原有数据库连接、密码和加密密钥；不要删除原卷。新部署默认使用新名称的数据卷。
 
 ## CI 与验收
 
 `.github/workflows/ci.yml` 在 push/PR 到 main 时自动运行 Maven 构建、单元测试、真实 MySQL 验证、Compose 冷启动与容器重建、镜像构建及产物上传。Docker 镜像默认只构建，仓库变量 `GF_PUSH_IMAGE=true` 且 push 到 main 时才推送 GHCR。
 
-迁移前原项目的生产可靠性修复版本（源仓库提交 `a97841b`，[原 CI #37](https://github.com/ClarGrain/gitlee-flow/actions/runs/52689605724)；以下为迁移前基线，新仓库 CI 请查看 [Actions](https://github.com/ClarGrain/web-crawler-flow/actions)）：
+迁移前原项目的生产可靠性修复版本（源仓库提交 `a97841b`，[原 CI #37](https://github.com/ClarGrain/gitlee-flow/actions/runs/52689605724)；以下为迁移前基线，新仓库 CI 请查看 [Actions](https://github.com/ClarGrain/crawler-flow/actions)）：
 
 - Java 单元测试 321 项通过；
 - 真实 MySQL 102 项断言、8 项环境检查通过；
 - Docker Compose 18 项断言通过，包括新卷冷启动、登录、重启、容器重建及附件持久化；
 - Maven、真实 MySQL、Docker 镜像构建三项作业成功。
 
-上述为该提交对应的验收记录，不代表对未验证生产场景或后续代码的保证。浏览器端测试与大规模负载仍需按实际环境验证。
+迁移后的首次 CI（[CI #1](https://github.com/ClarGrain/crawler-flow/actions/runs/52695153058)）也已通过 Maven 构建与测试、真实 MySQL 验证、Docker 镜像构建。以上为对应提交的验收记录，不代表对未验证生产场景或后续代码的保证。浏览器端测试与大规模负载仍需按实际环境验证。
 
 ## FAQ
 
