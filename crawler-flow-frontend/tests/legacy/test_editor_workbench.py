@@ -161,9 +161,15 @@ class WorkbenchTest(unittest.TestCase):
             page.on('dialog',lambda d:d.accept())
             page.get_by_role('button',name='在编辑器中恢复此节点配置').click()
             page.wait_for_url('**/editor.html?*')
+            # Both the current graph and the restored graph have one node.
+            # Wait for authenticated draft initialization, not the initial graph count.
+            page.wait_for_function("window.gfEditorWorkbench && !document.querySelector('.main-container').hasAttribute('aria-busy')")
             expect(page.locator('.gf-flow-node')).to_have_count(1)
-            self.assertIn('旧名称',page.evaluate('editor.getXML()'))
+            restored_xml = page.evaluate('editor.getXML()')
+            self.assertIn('旧名称', restored_xml)
+            self.assertNotIn('新名称', restored_xml)
             self.assertTrue(page.evaluate('gfEditorWorkbench.isDirty()'))
+            self.assertFalse(page.evaluate("Object.keys(sessionStorage).some(k=>k.startsWith('gf-import-'))"))
             browser.close()
 
     def test_visual_extract_is_local_and_safe(self):
