@@ -2,7 +2,7 @@
 <project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 	<modelVersion>4.0.0</modelVersion>
 	<parent>
-		<groupId>org.crawler.flow</groupId>
+		<groupId>com.crawler.flow</groupId>
 		<artifactId>crawler-flow</artifactId>
 		<version>1.0.0</version>
 	</parent>
@@ -48,7 +48,7 @@
 			<version>8.4.0</version>
 		</dependency>
 		<dependency>
-			<groupId>org.crawler.flow</groupId>
+			<groupId>com.crawler.flow</groupId>
 			<artifactId>crawler-flow-api</artifactId>
 			<version>1.0.0</version>
 		</dependency>
@@ -91,7 +91,7 @@
 										<argument>-Dfile.encoding=UTF-8</argument>
 										<argument>-cp</argument>
 										<classpath/>
-										<argument>org.crawler.flow.core.service.CiMysqlVerifyMain</argument>
+										<argument>com.crawler.flow.core.service.CiMysqlVerifyMain</argument>
 									</arguments>
 								</configuration>
 							</execution>
@@ -108,7 +108,7 @@
 										<argument>-Dfile.encoding=UTF-8</argument>
 										<argument>-cp</argument>
 										<classpath/>
-										<argument>org.crawler.flow.core.service.CiComposeVerifyMain</argument>
+										<argument>com.crawler.flow.core.service.CiComposeVerifyMain</argument>
 									</arguments>
 								</configuration>
 							</execution>
@@ -125,7 +125,7 @@
 										<argument>-Dfile.encoding=UTF-8</argument>
 										<argument>-cp</argument>
 										<classpath/>
-										<argument>org.crawler.flow.core.service.CiExternalVerifyMain</argument>
+										<argument>com.crawler.flow.core.service.CiExternalVerifyMain</argument>
 									</arguments>
 								</configuration>
 							</execution>

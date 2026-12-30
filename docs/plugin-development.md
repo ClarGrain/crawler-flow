@@ -8,9 +8,9 @@ crawler-flow 支持通过 Java SPI（`java.util.ServiceLoader`）加载外部插
 
 | 扩展点 | 接口 | 用途 | 表达式/流程中的用法 |
 | --- | --- | --- | --- |
-| 自定义函数 | `org.crawler.flow.executor.FunctionExecutor` | 新增一组带前缀的表达式函数 | `${前缀.方法(参数)}` |
-| 变量方法扩展 | `org.crawler.flow.executor.FunctionExtension` | 给某类变量新增链式方法 | `${变量.方法(参数)}` |
-| 自定义节点 | `org.crawler.flow.executor.ShapeExecutor` | 新增一种流程节点（shape） | 编辑器中拖拽使用，引擎按 shape 分发执行 |
+| 自定义函数 | `com.crawler.flow.executor.FunctionExecutor` | 新增一组带前缀的表达式函数 | `${前缀.方法(参数)}` |
+| 变量方法扩展 | `com.crawler.flow.executor.FunctionExtension` | 给某类变量新增链式方法 | `${变量.方法(参数)}` |
+| 自定义节点 | `com.crawler.flow.executor.ShapeExecutor` | 新增一种流程节点（shape） | 编辑器中拖拽使用，引擎按 shape 分发执行 |
 
 三个接口都定义在 `crawler-flow-api` 模块中，插件工程只需依赖该模块
 （Java 17）。
@@ -20,7 +20,7 @@ crawler-flow 支持通过 Java SPI（`java.util.ServiceLoader`）加载外部插
 ### FunctionExecutor（自定义函数）
 
 ```java
-package org.crawler.flow.executor;
+package com.crawler.flow.executor;
 
 public interface FunctionExecutor {
     /** 函数前缀，表达式中以 ${前缀.方法(...)} 调用 */
@@ -36,7 +36,7 @@ public interface FunctionExecutor {
 ### FunctionExtension（变量方法扩展）
 
 ```java
-package org.crawler.flow.executor;
+package com.crawler.flow.executor;
 
 public interface FunctionExtension {
     /** 支持的变量类型，如 String.class、List.class */
@@ -53,7 +53,7 @@ public interface FunctionExtension {
 ### ShapeExecutor（自定义节点）
 
 ```java
-package org.crawler.flow.executor;
+package com.crawler.flow.executor;
 
 public interface ShapeExecutor {
     /** 节点形状名（唯一标识），不能与内置 shape 冲突 */
@@ -86,9 +86,9 @@ public interface ShapeExecutor {
 ```java
 package com.example.crawler.plugin;
 
-import org.crawler.flow.annotation.Comment;
-import org.crawler.flow.annotation.Example;
-import org.crawler.flow.executor.FunctionExecutor;
+import com.crawler.flow.annotation.Comment;
+import com.crawler.flow.annotation.Example;
+import com.crawler.flow.executor.FunctionExecutor;
 
 public class MyFunctionExecutor implements FunctionExecutor {
 
@@ -121,10 +121,10 @@ package com.example.crawler.plugin;
 
 import java.util.Map;
 
-import org.crawler.flow.context.CrawlerContext;
-import org.crawler.flow.executor.ShapeExecutor;
-import org.crawler.flow.model.CrawlerNode;
-import org.crawler.flow.model.Shape;
+import com.crawler.flow.context.CrawlerContext;
+import com.crawler.flow.executor.ShapeExecutor;
+import com.crawler.flow.model.CrawlerNode;
+import com.crawler.flow.model.Shape;
 
 public class UpperCaseExecutor implements ShapeExecutor {
 
@@ -162,11 +162,11 @@ public class UpperCaseExecutor implements ShapeExecutor {
 实现类的全限定名（一行一个，可注册多个）：
 
 ```
-META-INF/services/org.crawler.flow.executor.FunctionExecutor
+META-INF/services/com.crawler.flow.executor.FunctionExecutor
     → com.example.crawler.plugin.MyFunctionExecutor
-META-INF/services/org.crawler.flow.executor.FunctionExtension
+META-INF/services/com.crawler.flow.executor.FunctionExtension
     → com.example.crawler.plugin.MyStringExtension
-META-INF/services/org.crawler.flow.executor.ShapeExecutor
+META-INF/services/com.crawler.flow.executor.ShapeExecutor
     → com.example.crawler.plugin.UpperCaseExecutor
 ```
 

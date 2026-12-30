@@ -91,7 +91,7 @@ jobs:
           java -Dfile.encoding=UTF-8 \
             -Ddbverify.mysql.base=jdbc:mysql://127.0.0.1:3306 \
             -Ddbverify.mysql.user=root -Ddbverify.mysql.password=root_verify \
-            -cp "$CP" org.crawler.flow.core.service.DbIntegrationVerifyTest
+            -cp "$CP" com.crawler.flow.core.service.DbIntegrationVerifyTest
       - name: MySQL env checks (utf8mb4/timezone/cold schema)
         run: |
           mysql -h127.0.0.1 -uroot -proot_verify --default-character-set=utf8mb4 -e "

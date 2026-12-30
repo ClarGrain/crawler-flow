@@ -167,7 +167,7 @@ crawler-flow
 └── .github/workflows  # 自动构建及集成验证
 ```
 
-Java 包名：`org.crawler.flow`
+Java 包名：`com.crawler.flow`
 
 ## 快速开始
 
@@ -302,7 +302,7 @@ MIT License
 
 ## 迁移与命名说明
 
-本项目从原仓库最新已验证版本完整迁移，保留原有功能与测试。Maven 模块统一为 `crawler-flow-api/core/web`，Java 包为 `org.crawler.flow`，REST 入口为 `/crawler/…`，应用配置前缀为 `crawler.*`，默认数据库为 `crawlerflow`。既有 `GF_*` 环境变量名保持兼容。
+本项目从原仓库最新已验证版本完整迁移，保留原有功能与测试。Maven 模块统一为 `crawler-flow-api/core/web`，Java 包为 `com.crawler.flow`，REST 入口为 `/crawler/…`，应用配置前缀为 `crawler.*`，默认数据库为 `crawlerflow`。既有 `GF_*` 环境变量名保持兼容。
 
 如已有部署，请先备份数据库和附件目录，再另行规划数据迁移、连接串及 API 调用方切换；新项目默认使用独立容器和数据卷，不会自动迁移或删除原部署数据。外部 SPI 插件需使用新的 API 坐标、包名和服务注册文件重新编译。历史验证记录仅用于说明基线，不能替代当前提交验收。
 
