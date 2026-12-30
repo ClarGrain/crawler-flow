@@ -1,22 +1,23 @@
-# crawler-flow 一键部署：应用 + MySQL 8
+# crawler-flow 一键部署：独立前端 + 后端 + MySQL 8
 # 用法：docker compose up -d --build，然后访问 http://localhost:8088
 # 可在同目录 .env 中覆盖 DB_PASSWORD / DB_USERNAME / APP_PORT 等变量。
 services:
   app:
     build:
-      context: .
+      context: ./crawler-flow-backend
       dockerfile: Dockerfile
-    image: crawler-flow:latest
+    image: crawler-flow-server:latest
     container_name: crawler-flow-app
     restart: unless-stopped
-    ports:
-      - "${APP_BIND_HOST:-127.0.0.1}:${APP_PORT:-8088}:8088"
+    expose:
+      - "8088"
     environment:
       # 容器内通过服务名 mysql 访问数据库
       DB_URL: "jdbc:mysql://mysql:3306/crawlerflow?useSSL=false&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai"
       DB_USERNAME: "${DB_USERNAME:-root}"
       DB_PASSWORD: "${DB_PASSWORD:-crawlerflow}"
       JAVA_OPTS: "${JAVA_OPTS:--Xms256m -Xmx512m}"
+      GF_FORWARD_HEADERS_STRATEGY: "framework"
       GF_PRODUCTION: "${GF_PRODUCTION:-false}"
       GF_ADMIN_USERNAME: "${GF_ADMIN_USERNAME:-admin}"
       GF_ADMIN_PASSWORD: "${GF_ADMIN_PASSWORD:-admin123}"
@@ -30,10 +31,31 @@ services:
       mysql:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8088/"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8088/health/ready"]
       interval: 15s
       timeout: 5s
       start_period: 60s
+      retries: 5
+
+  frontend:
+    build:
+      context: .
+      dockerfile: crawler-flow-frontend/Dockerfile
+    image: crawler-flow-frontend:latest
+    container_name: crawler-flow-frontend
+    restart: unless-stopped
+    ports:
+      - "${APP_BIND_HOST:-127.0.0.1}:${APP_PORT:-8088}:8080"
+    environment:
+      # TLS 可在受信任的外部反向代理终止；设置真实外部协议，勿信任客户端转发头。
+      GF_PUBLIC_SCHEME: "${GF_PUBLIC_SCHEME:-http}"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 15s
+      timeout: 5s
       retries: 5
 
   mysql:

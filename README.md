@@ -6,7 +6,21 @@
 
 ## 界面预览
 
-以下截图基于迁移后的实际前端，在隔离环境中加载演示数据；所示执行记录与指标不代表生产运行结果。
+### React 工作台（独立前端）
+
+真实前端构建产物的离线演示截图，不代表生产运行结果。
+
+| React 仪表盘 | 流程列表 |
+| --- | --- |
+| [![React 仪表盘](docs/images/react/dashboard.webp)](docs/images/react/dashboard.webp) | [![流程列表](docs/images/react/workflow.webp)](docs/images/react/workflow.webp) |
+| **任务中心** | **调度日历** |
+| [![任务中心](docs/images/react/tasks.webp)](docs/images/react/tasks.webp) | [![调度日历](docs/images/react/scheduler.webp)](docs/images/react/scheduler.webp) |
+| **运行记录** | **React + mxGraph 兼容编辑器** |
+| [![运行记录](docs/images/react/executions.webp)](docs/images/react/executions.webp) | [![流程编辑器](docs/images/react/editor.webp)](docs/images/react/editor.webp) |
+
+### 原版兼容工作台
+
+以下原有界面图展示可用的兼容工作台（离线演示数据，非生产运行结果）。新版 React 工作台与原版完整功能入口并行提供；各模块的改造范围见[前后端分离说明](docs/frontend-backend-split.md)。
 
 ![功能架构示意](docs/images/current/overview.svg)
 
@@ -141,35 +155,49 @@
 ## 架构
 
 ```
-浏览器（Layui + mxGraph 编辑器 / 仪表盘 / 告警中心 / 移动监控 / 函数库）
-        │ HTTP / WebSocket（实时日志）
-Spring Boot 3.5（控制器 · 租户及权限校验 · 统一异常 · 参数校验）
+浏览器（React 18 / Semi Design 工作台 + 原有完整功能兼容入口）
+        │ 同源 HTTP / WebSocket
+Nginx（独立前端静态部署、REST API 与 /ws 反向代理）
         │
-统一执行队列 / 流程引擎（安全试跑 · 节点执行器 · 表达式引擎 · Quartz 调度 · 代理池 · 插件）
+Spring Boot 3.5（REST 控制器 · Session / 租户及权限 · 参数校验）
         │
-MySQL 8（流程、租户、版本、执行记录、正式/临时输出、凭据、告警等） + artifacts 文件目录
+统一执行队列 / 流程引擎（安全试跑 · 节点执行器 · 表达式引擎 · Quartz · 插件）
+        │
+MySQL 8（流程、凭据、版本、执行记录等） + artifacts 文件卷
 ```
+
+前后端可独立构建、运行和部署。现有 Java 执行引擎及 REST API 保持兼容，原版编辑器和高级操作作为迁移阶段的功能兼容入口，避免因界面重构丢失能力。
 
 ## 技术栈
 
-- Java 17 / Spring Boot 3.5
-- Spring Data JPA + MySQL
-- Quartz 定时调度
-- 前端：Layui + mxGraph 流程图编辑器
+- Java 17 / Spring Boot 3.5 / Spring Data JPA / MySQL 8 / Quartz
+- 前端：React 18 + TypeScript + Vite + Semi Design + Zustand + React Router + Axios
+- 样式：Tailwind CSS + Less；流程画布保留 mxGraph 和现有 XML 编解码兼容性
+- 生产部署：Nginx + Spring Boot + MySQL；浏览器只访问同源入口
 
 ## 项目结构
 
 ```
-crawler-flow
-├── crawler-flow-api    # 模型、上下文、执行器接口与工具函数
-├── crawler-flow-core   # 流程引擎、表达式解析、定时任务、数据持久化
-├── crawler-flow-web    # Web 入口、控制器与可视化编辑器前端
-├── db                 # 全新数据库初始化脚本
-├── docs               # 功能使用、插件开发、模板与验收证据
-└── .github/workflows  # 自动构建及集成验证
+crawler-flow/
+├── crawler-flow-frontend/      # React、TypeScript；独立构建及静态部署
+│   ├── src/modules/            # 按业务域组织，逐模块迁移
+│   ├── src/services/           # HTTP 请求等公共服务
+│   ├── public/                 # 现有完整功能兼容页与静态资源
+│   └── Dockerfile
+├── crawler-flow-backend/
+│   ├── crawler-flow-api/       # 公共模型、接口与插件 SPI
+│   ├── crawler-flow-core/      # 流程引擎、业务逻辑、调度、持久化
+│   ├── crawler-flow-server/    # Spring Boot REST、鉴权、WebSocket
+│   ├── pom.xml
+│   └── Dockerfile
+├── db/                         # 数据库初始化
+├── deploy/                     # Nginx 配置
+├── docs/                       # 设计、功能、插件说明
+├── docker-compose.yml
+└── .github/workflows/          # 独立前后端构建及集成验证
 ```
 
-Java 包名：`com.crawler.flow`
+Java 包名：`com.crawler.flow`。插件仍依赖 `crawler-flow-api`，不依赖 HTTP 服务模块。
 
 ## 快速开始
 
@@ -177,6 +205,7 @@ Java 包名：`com.crawler.flow`
 
 - JDK 17
 - Maven 3.x
+- Node.js 22 LTS（前端开发 / 构建）及 npm
 - MySQL 8.0+（驱动 mysql-connector-j 8.4.0）
 
 ### 1. 初始化数据库
@@ -200,16 +229,26 @@ mysql -u root -p crawlerflow < db/crawlerflow.sql
 
 ### 3. 构建与运行
 
+分两个终端启动：
+
 ```bash
-mvn clean package
-java -jar crawler-flow-web/target/crawler-flow.jar
+# 后端
+mvn -f crawler-flow-backend/pom.xml clean package
+java -jar crawler-flow-backend/crawler-flow-server/target/crawler-flow-server.jar
 ```
 
-启动后访问 http://localhost:8088 进入登录页。初始本地演示账号见「账号与权限」；生产必须配置独立密码、密钥和 HTTPS。
+```bash
+# 前端
+cd crawler-flow-frontend
+npm ci
+npm run dev
+```
+
+独立开发时访问 http://localhost:5173 ，Vite 默认将已有接口及 WebSocket 代理到 http://127.0.0.1:8088；也可设置 `CRAWLER_API_TARGET` 指向其他授权测试后端。后端 JAR 不再包含前端页面。生产使用下方 Compose 启动同源入口。初始本地演示账号见「账号与权限」；生产必须配置独立密码、密钥和 HTTPS。
 
 ## Docker 部署
 
-无需本地安装 JDK / Maven / MySQL，一条命令启动应用 + MySQL 8：
+无需本地安装 JDK / Maven / Node.js / MySQL，一条命令启动 Nginx 前端 + Spring Boot 后端 + MySQL 8：
 
 ```bash
 docker compose up -d --build
@@ -223,7 +262,7 @@ docker compose up -d --build
 
 ```bash
 docker compose ps            # 查看状态（含健康检查）
-docker compose logs -f app   # 查看应用日志
+docker compose logs -f frontend app # 查看前后端日志
 docker compose down          # 停止（保留数据卷）
 docker compose down -v       # 停止并删除数据卷，下次启动会重新初始化
 ```
@@ -234,7 +273,8 @@ docker compose down -v       # 停止并删除数据卷，下次启动会重新�
 | --- | --- | --- |
 | `DB_PASSWORD` | MySQL root 密码（应用与数据库共用） | `crawlerflow` |
 | `DB_USERNAME` | 应用连接数据库的用户名 | `root` |
-| `APP_PORT` | 应用映射到宿主机的端口 | `8088` |
+| `APP_PORT` | 前端同源入口映射到宿主机的端口 | `8088` |
+| `GF_PUBLIC_SCHEME` | 外部入口协议；可信 HTTPS 终止代理下设置 https | `http` |
 | `APP_BIND_HOST` | 应用绑定到宿主机的地址 | `127.0.0.1` |
 | `MYSQL_PORT` | MySQL 仅映射到宿主机回环地址的端口 | `3306` |
 | `GF_PRODUCTION` | 启用生产安全配置校验 | `false`（仅本地演示） |
@@ -243,9 +283,9 @@ docker compose down -v       # 停止并删除数据卷，下次启动会重新�
 | `GF_CREDENTIAL_KEY` | 凭据加密密钥 | 空（生产必须显式配置） |
 | `JAVA_OPTS` | JVM 参数 | `-Xms256m -Xmx512m` |
 
-生产环境请先完成以下准备，再启动服务：
+生产环境请先完成以下准备，再启动服务（后端容器只使用内部网络，不对外单独映射端口）：
 
-1. 将 `GF_PRODUCTION=true` 写入私有环境配置，启用 HTTPS（例如通过宿主机反向代理）。生产模式默认设置 Secure 会话 Cookie；如果通过反向代理提供 HTTPS，请由可信代理覆盖转发头并配置 Spring Boot 信任对应代理，确保应用计算的请求源与外部地址一致。
+1. 将 `GF_PRODUCTION=true` 与 `GF_PUBLIC_SCHEME=https` 写入私有环境配置，启用 HTTPS（例如通过宿主机可信反向代理，保留真实外部 Host）。生产模式默认设置 Secure 会话 Cookie；如果通过反向代理提供 HTTPS，请由可信代理覆盖转发头并配置 Spring Boot 信任对应代理，确保应用计算的请求源与外部地址一致。
 2. 设置独立的高强度 `DB_PASSWORD`（至少 12 字符）和首次安装时的 `GF_ADMIN_PASSWORD`（至少 12 字符），以及独立随机的 `GF_EXPORT_SECRET`、`GF_CREDENTIAL_KEY`（均至少 32 字符）。密钥可用 `openssl rand -base64 32` 独立生成两次，不要提交到 Git；保存旧密钥以便迁移既有加密数据。生产模式发现默认管理员密码、鉴权关闭或缺少必要配置会停止启动。
 3. 本地演示默认只允许本机访问映射端口。生产请勿将演示模式暴露到公网；MySQL 仍仅绑定回环地址，应用默认也只绑定回环地址。
 
@@ -258,12 +298,12 @@ docker compose down -v       # 停止并删除数据卷，下次启动会重新�
   `crawlerflow` 库。
 - 初始化脚本只在数据卷为空时执行一次；不要将包含初始建表和种子数据的
   `db/crawlerflow.sql` 直接导入已有数据库。存量更新前备份并按版本迁移，不能通过删除数据卷代替迁移。
-- 只想单独构建应用镜像：`docker build -t crawler-flow .`，运行时通过
+- 构建独立服务镜像：`docker build -t crawler-flow-server ./crawler-flow-backend`；前端镜像：`docker build -t crawler-flow-frontend -f crawler-flow-frontend/Dockerfile .`。后端运行时通过
   `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` 环境变量指向已有 MySQL。
 
 ## 配置说明
 
-主要配置位于 `crawler-flow-web/src/main/resources/application.properties`：
+主要配置位于 `crawler-flow-backend/crawler-flow-server/src/main/resources/application.properties`：
 
 | 配置项 | 说明 | 默认值 |
 | --- | --- | --- |
@@ -304,7 +344,7 @@ MIT License
 
 ## 迁移与命名说明
 
-本项目从原仓库最新已验证版本完整迁移，保留原有功能与测试。Maven 模块统一为 `crawler-flow-api/core/web`，Java 包为 `com.crawler.flow`，REST 入口为 `/crawler/…`，应用配置前缀为 `crawler.*`，默认数据库为 `crawlerflow`。既有 `GF_*` 环境变量名保持兼容。
+本项目从原仓库最新已验证版本完整迁移，保留原有功能与测试。Maven 模块统一为 `crawler-flow-api/core/server`，Java 包为 `com.crawler.flow`，REST 入口为 `/crawler/…`，应用配置前缀为 `crawler.*`，默认数据库为 `crawlerflow`。既有 `GF_*` 环境变量名保持兼容。
 
 如已有部署，请先备份数据库和附件目录，再另行规划数据迁移、连接串及 API 调用方切换；新项目默认使用独立容器和数据卷，不会自动迁移或删除原部署数据。外部 SPI 插件需使用新的 API 坐标、包名和服务注册文件重新编译。历史验证记录仅用于说明基线，不能替代当前提交验收。
 
@@ -312,7 +352,7 @@ MIT License
 
 ## CI 与验收
 
-`.github/workflows/ci.yml` 在 push/PR 到 main 时自动运行 Maven 构建、单元测试、真实 MySQL 验证、Compose 冷启动与容器重建、镜像构建及产物上传。Docker 镜像默认只构建，仓库变量 `GF_PUSH_IMAGE=true` 且 push 到 main 时才推送 GHCR。
+`.github/workflows/ci.yml` 在 push/PR 到 main 时自动运行 Maven 构建、单元测试、真实 MySQL 验证、Compose 冷启动与容器重建、前端 npm ci / TypeScript / Vite 构建及功能回归测试、双镜像构建和产物上传。Docker 镜像默认只构建，仓库变量 `GF_PUSH_IMAGE=true` 且 push 到 main 时才推送 GHCR。
 
 迁移前原项目的生产可靠性修复版本（源仓库提交 `a97841b`，[原 CI #37](https://github.com/ClarGrain/gitlee-flow/actions/runs/52689605724)；以下为迁移前基线，新仓库 CI 请查看 [Actions](https://github.com/ClarGrain/crawler-flow/actions)）：
 

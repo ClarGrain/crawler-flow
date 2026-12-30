@@ -1,0 +1,28 @@
+export interface ModuleRoute {key:string;title:string;group:string;legacy:string;admin?:boolean;aliases?:string[];}
+export const modules:ModuleRoute[]=[
+ {key:'dashboard',title:'仪表盘',group:'工作台',legacy:'dashboard.html'},
+ {key:'tasks',title:'任务中心',group:'工作台',legacy:'tasks.html'},
+ {key:'scheduler',title:'调度日历',group:'工作台',legacy:'calendar.html',aliases:['calendar']},
+ {key:'workflow',title:'爬虫列表',group:'爬虫开发',legacy:'crawlerList.html',aliases:['workflows','flows']},
+ {key:'editor',title:'流程编辑器',group:'爬虫开发',legacy:'editor.html'},
+ {key:'templates',title:'示例模板',group:'爬虫开发',legacy:'templates.html'},
+ {key:'market',title:'流程市场',group:'爬虫开发',legacy:'market.html'},
+ {key:'functions',title:'函数库',group:'爬虫开发',legacy:'functions.html'},
+ {key:'ai',title:'AI 中心',group:'爬虫开发',legacy:'ai.html'},
+ {key:'data-center',title:'数据中心',group:'数据管理',legacy:'data-center.html'},
+ {key:'datasource',title:'数据源管理',group:'数据管理',legacy:'datasources.html',aliases:['datasources']},
+ {key:'executions',title:'运行记录',group:'运行监控',legacy:'history.html?view=results&v=3',aliases:['history']},
+ {key:'alerts',title:'告警中心',group:'运行监控',legacy:'alerts.html'},
+ {key:'selector-health',title:'选择器健康',group:'运行监控',legacy:'selector-health.html'},
+ {key:'mobile',title:'移动监控',group:'运行监控',legacy:'mobile.html'},
+ {key:'monitor',title:'系统监控',group:'运行监控',legacy:'monitor.html',admin:true},
+ {key:'security',title:'登录态与限速',group:'系统管理',legacy:'credentials.html',aliases:['credentials']},
+ {key:'trash',title:'回收站',group:'系统管理',legacy:'trash.html'},
+ {key:'users',title:'用户管理',group:'系统管理',legacy:'users.html',admin:true},
+ {key:'audit',title:'审计日志',group:'系统管理',legacy:'audit.html',admin:true},
+ {key:'platform',title:'平台中心',group:'系统管理',legacy:'platform.html'},
+ {key:'versions',title:'版本管理',group:'相关工具',legacy:'versions.html'},
+ {key:'datasource-edit',title:'数据源编辑',group:'相关工具',legacy:'datasource-edit.html'},
+ {key:'datasource-schema',title:'数据源结构',group:'相关工具',legacy:'datasource-schema.html'},
+ {key:'editCron',title:'Cron 编辑',group:'相关工具',legacy:'editCron.html'}
+]

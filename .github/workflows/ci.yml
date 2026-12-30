@@ -22,19 +22,57 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+          cache-dependency-path: crawler-flow-backend/**/pom.xml
       - name: Build & test
-        run: mvn -B clean package
+        run: mvn -f crawler-flow-backend/pom.xml -B clean package
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
-          name: crawler-flow-jar
-          path: crawler-flow-web/target/crawler-flow.jar
+          name: crawler-flow-server-jar
+          path: crawler-flow-backend/crawler-flow-server/target/crawler-flow-server.jar
+          if-no-files-found: error
+
+  frontend:
+    name: 前端构建与回归测试
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crawler-flow-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: crawler-flow-frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: node tests/legacy/batch2-editor.test.cjs
+      - run: node tests/legacy/data-center.test.cjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: React browser smoke (offline fixtures)
+        run: python tests/test_react_smoke.py
+      - name: Legacy browser compatibility regression
+        run: |
+          for test in tests/legacy/test_*.py; do
+            python -m unittest discover -s tests/legacy -p "$(basename "$test")" -v
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crawler-flow-frontend
+          path: crawler-flow-frontend/dist/
           if-no-files-found: error
 
   docker:
     name: Docker 镜像构建
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, frontend]
     steps:
       - uses: actions/checkout@v4
       - name: Set up Docker Buildx
@@ -50,13 +88,24 @@ jobs:
       - name: Build (and optionally push) image
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ./crawler-flow-backend
           push: ${{ vars.GF_PUSH_IMAGE == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: |
-            ghcr.io/clargrain/crawler-flow:latest
-            ghcr.io/clargrain/crawler-flow:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            ghcr.io/clargrain/crawler-flow-server:latest
+            ghcr.io/clargrain/crawler-flow-server:${{ github.sha }}
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,scope=server,mode=max
+      - name: Build (and optionally push) frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: crawler-flow-frontend/Dockerfile
+          push: ${{ vars.GF_PUSH_IMAGE == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: |
+            ghcr.io/clargrain/crawler-flow-frontend:latest
+            ghcr.io/clargrain/crawler-flow-frontend:${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
 
   mysql-verify:
     name: 真 MySQL 四项验证
@@ -79,15 +128,16 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+          cache-dependency-path: crawler-flow-backend/**/pom.xml
       - name: Compile verify test
-        run: mvn -B -pl crawler-flow-core -am test-compile -DskipTests
+        run: mvn -f crawler-flow-backend/pom.xml -B -pl crawler-flow-core -am test-compile -DskipTests
       - name: Install api module (classpath resolution needs it in local repo)
-        run: mvn -B -pl crawler-flow-api -am install -DskipTests
+        run: mvn -f crawler-flow-backend/pom.xml -B -P!ci-mysql-verify -pl crawler-flow-api -am install -DskipTests
       - name: Build classpath
-        run: mvn -B -q dependency:build-classpath -Dmdep.outputFile=/tmp/cp.txt -pl crawler-flow-core
+        run: mvn -f crawler-flow-backend/pom.xml -B -q dependency:build-classpath -Dmdep.outputFile=/tmp/cp.txt -pl crawler-flow-core
       - name: Run DB four scenarios on real MySQL
         run: |
-          CP=crawler-flow-core/target/test-classes:crawler-flow-core/target/classes:crawler-flow-api/target/classes:$(cat /tmp/cp.txt)
+          CP=crawler-flow-backend/crawler-flow-core/target/test-classes:crawler-flow-backend/crawler-flow-core/target/classes:crawler-flow-backend/crawler-flow-api/target/classes:$(cat /tmp/cp.txt)
           java -Dfile.encoding=UTF-8 \
             -Ddbverify.mysql.base=jdbc:mysql://127.0.0.1:3306 \
             -Ddbverify.mysql.user=root -Ddbverify.mysql.password=root_verify \

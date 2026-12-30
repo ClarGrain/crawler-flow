@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vite/
+.env.local
+.env.*.local
+
+# Python browser test caches
+__pycache__/
+*.py[cod]

@@ -8,3 +8,5 @@
 .DS_Store
 # 本地环境变量不进镜像
 .env
+**/node_modules
+**/dist

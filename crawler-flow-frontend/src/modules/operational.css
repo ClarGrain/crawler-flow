@@ -1,0 +1,24 @@
+.cf-native-page {padding:24px;min-width:0;color:var(--semi-color-text-0);display:grid;gap:20px;}
+.cf-native-head {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.cf-native-title {margin:0 0 7px;font-size:26px;letter-spacing:-.025em;font-weight:650;}
+.cf-native-sub {font-size:13px;color:var(--semi-color-text-2);margin:0;line-height:1.65}
+.cf-native-actions {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.cf-native-link {color:var(--semi-color-primary);font-size:13px;text-decoration:none}
+.cf-native-link:hover {text-decoration:underline}
+.cf-native-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.cf-native-metric {min-height:92px;}
+.cf-native-metric-label {font-size:13px;color:var(--semi-color-text-2);margin-bottom:10px}
+.cf-native-number {font-weight:650;font-size:29px;letter-spacing:-.035em;line-height:1.1}
+.cf-native-card {min-width:0}
+.cf-native-table {overflow-x:auto;min-width:0}
+.cf-native-table .semi-table {white-space:normal}
+.cf-native-muted {color:var(--semi-color-text-2);font-size:12px;line-height:1.7}
+.cf-native-empty {padding:24px;text-align:center;color:var(--semi-color-text-2)}
+.cf-native-section {display:grid;gap:12px}
+.cf-native-details {display:grid;gap:10px}
+.cf-native-details summary {cursor:pointer;color:var(--semi-color-primary)}
+.cf-native-filter {display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.cf-native-filter label {display:grid;gap:5px;font-size:12px;color:var(--semi-color-text-2)}
+.cf-native-date {padding:7px 10px;border:1px solid var(--semi-color-border);border-radius:6px;background:var(--semi-color-bg-1);color:var(--semi-color-text-0);font:inherit;min-width:135px}
+.cf-native-pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;padding:12px;background:var(--semi-color-fill-0);border-radius:6px}
+@media(max-width:750px){.cf-native-page{padding:12px}.cf-native-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.cf-native-number{font-size:22px}}
