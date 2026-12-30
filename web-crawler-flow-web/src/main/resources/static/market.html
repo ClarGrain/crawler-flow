@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>流程市场</title>
+	<link rel="icon" type="image/svg+xml" href="resources/orbit.svg">
+	<link rel="stylesheet" href="js/layui/css/layui.css" />
+	<link rel="stylesheet" href="css/layui-blue.css?v=5" />
+	<link rel="stylesheet" href="css/modern.css?v=5" />
+	<script type="text/javascript" src="js/layui/layui.all.js"></script>
+	<style>
+		.gf-mkt-head{display:flex;align-items:center;gap:10px;justify-content:space-between}
+		.gf-mkt-name{font-size:16px;font-weight:650;letter-spacing:-.01em;overflow-wrap:anywhere}
+		.gf-mkt-rating{color:var(--gf-warning);font-weight:650}
+		.gf-mkt-publish{margin-bottom:20px;padding:24px 26px}
+		.gf-mkt-actions{display:flex;gap:8px;flex-wrap:wrap}
+		@media(max-width:640px){.gf-mkt-publish{padding:18px 16px}}
+	</style>
+<style>
+.gf-mkt-head{gap:14px;align-items:flex-start}
+.gf-mkt-head .gf-badge{font-size:11px;font-weight:500;flex:none}
+.gf-mkt-name{font-size:16px;line-height:1.6;letter-spacing:.1px}
+.gf-mkt-publish{background:var(--gf-card);border-color:color-mix(in srgb,var(--gf-accent) 35%,var(--gf-border))}
+.gf-mkt-publish .gf-section-title{color:var(--gf-accent)}
+.gf-mkt-publish .gf-form-grid{row-gap:19px}
+#mkt-grid .gf-card{position:relative;box-shadow:none;border-radius:11px;background:var(--gf-card);padding:23px;min-width:0;overflow:hidden}
+#mkt-grid .gf-card::before{content:"";position:absolute;right:-40px;top:-45px;width:124px;height:124px;border:1px solid color-mix(in srgb,var(--gf-accent) 10%,transparent);border-radius:50%;pointer-events:none}
+#mkt-grid .gf-card:hover{border-color:color-mix(in srgb,var(--gf-accent) 42%,var(--gf-border))}
+#mkt-grid .gf-meta{font-size:11.5px;gap:8px 14px;flex-wrap:wrap}
+#mkt-grid .gf-meta b{font-family:var(--gf-mono);font-weight:500}
+#mkt-grid .gf-card-foot>.gf-section-sub{font:10px/1.7 var(--gf-mono);overflow-wrap:anywhere;max-width:100%;color:var(--gf-muted)}
+.gf-mkt-actions{gap:7px}
+@media(max-width:640px){#mkt-grid .gf-card{padding:20px}.gf-mkt-publish{padding:18px 16px}.gf-mkt-actions{width:100%;justify-content:flex-end}.gf-mkt-head{gap:9px}}
+</style>
+</head>
+<body class="gf-module gf-module-market">
+<div class="gf-page">
+	<div class="gf-page-head">
+		<div><div class="gf-page-title">流程市场</div>
+		<div class="gf-page-sub">浏览、安装社区分享的流程与插件，也可以把自己的流程发布到市场。安装后请先检查网址、选择器与登录信息再启用。</div></div>
+		<div class="gf-head-actions">
+			<button class="layui-btn" id="gf-refresh" type="button">刷新</button>
+			<button class="layui-btn layui-btn-normal" id="gf-publish-toggle" type="button"><i class="layui-icon">&#xe654;</i>发布到市场</button>
+		</div>
+	</div>
+
+	<div class="gf-toolbar">
+		<div class="gf-segmented" id="mkt-tabs" role="tablist" aria-label="市场类型">
+			<button type="button" class="gf-on" data-type="flow">流程市场</button>
+			<button type="button" data-type="plugin">插件市场</button>
+		</div>
+		<div class="gf-spacer"></div>
+		<div class="gf-search" id="mkt-search-wrap">
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+			<input id="mkt-keyword" type="text" placeholder="搜索名称、描述、标签…" autocomplete="off">
+			<button class="gf-search-clear" id="mkt-search-clear" type="button" aria-label="清空搜索">×</button>
+		</div>
+		<button class="layui-btn layui-btn-normal" id="mkt-search-btn" type="button">搜索</button>
+	</div>
+
+	<div class="gf-card gf-mkt-publish" id="mkt-publish" style="display:none">
+		<div class="gf-section-title" style="margin-bottom:4px">发布到市场</div>
+		<div class="gf-section-sub" style="margin-bottom:18px">流程内容填写流程 JSON，插件填写插件代码 / 配置；标签用逗号分隔。</div>
+		<form id="mkt-publish-form">
+			<div class="gf-form-grid">
+				<div class="gf-field">
+					<label for="pub-type">类型</label>
+					<select id="pub-type" class="layui-select">
+						<option value="flow">流程 flow</option>
+						<option value="plugin">插件 plugin</option>
+					</select>
+				</div>
+				<div class="gf-field">
+					<label for="pub-name">名称 *</label>
+					<input id="pub-name" class="layui-input" placeholder="如：京东价格监控流程" autocomplete="off">
+				</div>
+				<div class="gf-field">
+					<label for="pub-version">版本</label>
+					<input id="pub-version" class="layui-input" placeholder="如：1.0.0" autocomplete="off">
+				</div>
+				<div class="gf-field">
+					<label for="pub-tags">标签</label>
+					<input id="pub-tags" class="layui-input" placeholder="如：电商,价格监控" autocomplete="off">
+				</div>
+				<div class="gf-field gf-field-wide">
+					<label for="pub-description">描述</label>
+					<textarea id="pub-description" class="layui-textarea" rows="2" placeholder="一句话说明用途、适用站点与注意事项"></textarea>
+				</div>
+				<div class="gf-field gf-field-wide">
+					<label for="pub-content">内容 *</label>
+					<textarea id="pub-content" class="layui-textarea" rows="7" placeholder="流程 JSON 或插件内容" style="font-family:var(--gf-mono);font-size:12.5px"></textarea>
+				</div>
+			</div>
+			<div style="display:flex;gap:9px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap">
+				<button class="layui-btn" id="pub-cancel" type="button">取消</button>
+				<button class="layui-btn layui-btn-normal" id="pub-submit" type="submit">确认发布</button>
+			</div>
+		</form>
+	</div>
+
+	<div class="gf-grid-cards" id="mkt-grid">
+		<div class="gf-card"><div class="gf-skeleton gf-skeleton-row"></div><div class="gf-skeleton gf-skeleton-row"></div></div>
+		<div class="gf-card"><div class="gf-skeleton gf-skeleton-row"></div><div class="gf-skeleton gf-skeleton-row"></div></div>
+		<div class="gf-card"><div class="gf-skeleton gf-skeleton-row"></div><div class="gf-skeleton gf-skeleton-row"></div></div>
+	</div>
+</div>
+
+<script>
+(function () {
+	'use strict';
+	var state = { type: 'flow', keyword: '' };
+
+	function esc(v) {
+		return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
+			return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+		}).replace(/'/g, '&#39;');
+	}
+	/* 兼容 JsonBean{code,data,message} 与直接数组 / 对象两种响应 */
+	function unwrap(resp) {
+		if (resp == null) return null;
+		if (Array.isArray(resp)) return resp;
+		if (typeof resp === 'object') {
+			if (resp.code != null && resp.code !== 1 && resp.code !== 0) {
+				throw new Error(resp.message || resp.msg || ('接口返回 code=' + resp.code));
+			}
+			if (resp.success === false) throw new Error(resp.message || resp.msg || '请求失败');
+			if ('data' in resp) return resp.data;
+		}
+		return resp;
+	}
+	function toList(data) {
+		if (Array.isArray(data)) return data;
+		if (data && typeof data === 'object') {
+			var keys = ['list', 'rows', 'records', 'items', 'content'];
+			for (var i = 0; i < keys.length; i++) {
+				if (Array.isArray(data[keys[i]])) return data[keys[i]];
+			}
+		}
+		return [];
+	}
+	function pick(obj, keys) {
+		for (var i = 0; i < keys.length; i++) {
+			if (obj && obj[keys[i]] != null && obj[keys[i]] !== '') return obj[keys[i]];
+		}
+		return null;
+	}
+	function request(url, options) {
+		return fetch(url, options).then(function (r) {
+			return r.text().then(function (text) {
+				var body = null;
+				if (text) { try { body = JSON.parse(text); } catch (e) { body = text; } }
+				if (!r.ok) {
+					var msg = (body && (body.message || body.msg)) || ('HTTP ' + r.status);
+					throw new Error(msg);
+				}
+				return unwrap(body);
+			});
+		});
+	}
+	function tagList(tags) {
+		if (Array.isArray(tags)) return tags.filter(Boolean);
+		if (typeof tags === 'string') return tags.split(/[,，;；\s]+/).filter(Boolean);
+		return [];
+	}
+	function ratingText(v) {
+		if (v == null || v === '' || isNaN(Number(v))) return '暂无评分';
+		return '★ ' + Number(v).toFixed(1);
+	}
+
+	function render(rows) {
+		var grid = document.getElementById('mkt-grid');
+		if (!rows.length) {
+			grid.innerHTML = '<div class="gf-card gf-empty gf-empty-box" style="grid-column:1/-1">'
+				+ '<div class="gf-empty-icon">◇</div><h3>暂无' + (state.type === 'plugin' ? '插件' : '流程') + '</h3>'
+				+ '<p>' + (state.keyword ? '没有匹配「' + esc(state.keyword) + '」的结果，换个关键词试试。'
+					: '市场里还没有内容，点击右上角「发布到市场」分享第一个吧。') + '</p></div>';
+			return;
+		}
+		grid.innerHTML = rows.map(function (it) {
+			var id = pick(it, ['id', 'marketId']);
+			var name = pick(it, ['name', 'title']) || '未命名';
+			var desc = pick(it, ['description', 'desc', 'remark']) || '暂无描述';
+			var author = pick(it, ['author', 'owner', 'creator', 'publishUser', 'username', 'createBy']);
+			var version = pick(it, ['version', 'ver']);
+			var downloads = pick(it, ['downloads', 'downloadCount', 'installCount', 'installs', 'downloadTimes']);
+			var rating = pick(it, ['rating', 'score', 'stars', 'rate']);
+			var type = pick(it, ['type', 'kind']) || state.type;
+			var tags = tagList(pick(it, ['tags', 'tag', 'labels']));
+			return '<div class="gf-card gf-fade-up">'
+				+ '<div class="gf-mkt-head"><span class="gf-mkt-name">' + esc(name) + '</span>'
+				+ '<span class="gf-badge gf-badge-accent">' + (type === 'plugin' ? '插件' : '流程') + '</span></div>'
+				+ '<div class="gf-card-desc">' + esc(desc) + '</div>'
+				+ (tags.length ? '<div class="gf-tag-row">' + tags.map(function (t) {
+					return '<span class="gf-tag">' + esc(t) + '</span>';
+				}).join('') + '</div>' : '')
+				+ '<div class="gf-meta">'
+				+ (author ? '<span>作者 <b>' + esc(author) + '</b></span>' : '')
+				+ (version ? '<span>版本 <b>v' + esc(String(version).replace(/^v/i, '')) + '</b></span>' : '')
+				+ '<span>下载 <b>' + esc(downloads == null ? 0 : downloads) + '</b></span>'
+				+ '<span class="gf-mkt-rating">' + esc(ratingText(rating)) + '</span>'
+				+ '</div>'
+				+ '<div class="gf-card-foot"><span class="gf-section-sub">ID ' + esc(id == null ? '—' : id) + '</span>'
+				+ '<span class="gf-mkt-actions">'
+				+ '<button class="layui-btn layui-btn-sm layui-btn-danger" type="button" data-delete="' + esc(id) + '">删除</button>'
+				+ '<button class="layui-btn layui-btn-sm layui-btn-normal" type="button" data-install="' + esc(id) + '">安装</button>'
+				+ '</span></div></div>';
+		}).join('');
+	}
+
+	function load() {
+		var grid = document.getElementById('mkt-grid');
+		grid.innerHTML = '<div class="gf-card"><div class="gf-skeleton gf-skeleton-row"></div>'
+			+ '<div class="gf-skeleton gf-skeleton-row"></div></div>';
+		var url = '/platform/market?type=' + encodeURIComponent(state.type)
+			+ '&keyword=' + encodeURIComponent(state.keyword);
+		request(url).then(function (data) {
+			render(toList(data));
+		}).catch(function (e) {
+			grid.innerHTML = '<div class="gf-card gf-empty gf-empty-box" style="grid-column:1/-1">'
+				+ '<div class="gf-empty-icon">!</div><h3>加载失败</h3><p>' + esc(e.message)
+				+ '<br>市场接口 /platform/market 暂不可用时会出现此提示，接口就绪后刷新即可。</p></div>';
+		});
+	}
+
+	/* tab 切换 */
+	document.getElementById('mkt-tabs').addEventListener('click', function (e) {
+		var btn = e.target.closest ? e.target.closest('button[data-type]') : null;
+		if (!btn || btn.getAttribute('data-type') === state.type) return;
+		state.type = btn.getAttribute('data-type');
+		var btns = this.querySelectorAll('button');
+		for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('gf-on', btns[i] === btn);
+		document.getElementById('pub-type').value = state.type;
+		load();
+	});
+
+	/* 搜索 */
+	var kwInput = document.getElementById('mkt-keyword');
+	var kwWrap = document.getElementById('mkt-search-wrap');
+	function doSearch() { state.keyword = kwInput.value.trim(); load(); }
+	document.getElementById('mkt-search-btn').addEventListener('click', doSearch);
+	kwInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') doSearch(); });
+	kwInput.addEventListener('input', function () {
+		kwWrap.classList.toggle('has-value', !!kwInput.value);
+	});
+	document.getElementById('mkt-search-clear').addEventListener('click', function () {
+		kwInput.value = ''; kwWrap.classList.remove('has-value'); doSearch();
+	});
+	document.getElementById('gf-refresh').addEventListener('click', load);
+
+	/* 发布表单显隐与提交 */
+	var publishCard = document.getElementById('mkt-publish');
+	document.getElementById('gf-publish-toggle').addEventListener('click', function () {
+		var show = publishCard.style.display === 'none';
+		publishCard.style.display = show ? '' : 'none';
+		if (show) document.getElementById('pub-name').focus();
+	});
+	document.getElementById('pub-cancel').addEventListener('click', function () {
+		publishCard.style.display = 'none';
+	});
+	document.getElementById('mkt-publish-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+		var payload = {
+			type: document.getElementById('pub-type').value,
+			name: document.getElementById('pub-name').value.trim(),
+			description: document.getElementById('pub-description').value.trim(),
+			version: document.getElementById('pub-version').value.trim() || '1.0.0',
+			tags: document.getElementById('pub-tags').value.trim(),
+			content: document.getElementById('pub-content').value.trim()
+		};
+		if (!payload.name) { layui.layer.msg('请填写名称'); return; }
+		if (!payload.content) { layui.layer.msg('请填写内容（流程 JSON / 插件内容）'); return; }
+		var btn = document.getElementById('pub-submit');
+		btn.disabled = true; btn.textContent = '发布中…';
+		request('/platform/market', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(payload)
+		}).then(function () {
+			layui.layer.msg('已发布「' + payload.name + '」');
+			publishCard.style.display = 'none';
+			document.getElementById('mkt-publish-form').reset();
+			if (payload.type !== state.type) {
+				document.querySelector('#mkt-tabs button[data-type="' + payload.type + '"]').click();
+			} else { load(); }
+		}).catch(function (err) {
+			layui.layer.msg('发布失败：' + err.message);
+		}).finally(function () {
+			btn.disabled = false; btn.textContent = '确认发布';
+		});
+	});
+
+	/* 安装 / 删除（事件委托，id 只走 data 属性） */
+	document.getElementById('mkt-grid').addEventListener('click', function (e) {
+		var installBtn = e.target.closest ? e.target.closest('button[data-install]') : null;
+		var deleteBtn = e.target.closest ? e.target.closest('button[data-delete]') : null;
+		if (installBtn) {
+			var installId = installBtn.getAttribute('data-install');
+			if (!installId || installId === 'null') { layui.layer.msg('该条目缺少 id，无法安装'); return; }
+			installBtn.disabled = true; installBtn.textContent = '安装中…';
+			request('/platform/market/' + encodeURIComponent(installId) + '/install', { method: 'POST' })
+				.then(function () {
+					layui.layer.msg('安装成功，到爬虫列表检查后再启用');
+					load();
+				})
+				.catch(function (err) { layui.layer.msg('安装失败：' + err.message); })
+				.finally(function () { installBtn.disabled = false; installBtn.textContent = '安装'; });
+		} else if (deleteBtn) {
+			var deleteId = deleteBtn.getAttribute('data-delete');
+			if (!deleteId || deleteId === 'null') { layui.layer.msg('该条目缺少 id，无法删除'); return; }
+			layui.layer.confirm('确定从市场删除该条目？此操作不可恢复。', { title: '删除确认' }, function (index) {
+				layui.layer.close(index);
+				request('/platform/market/' + encodeURIComponent(deleteId), { method: 'DELETE' })
+					.then(function () { layui.layer.msg('已删除'); load(); })
+					.catch(function (err) { layui.layer.msg('删除失败：' + err.message); });
+			});
+		}
+	});
+
+	load();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<div class="layui-tab layui-tab-fixed layui-tab-brief"><ul class="layui-tab-title"><li class="layui-this">配置</li></ul><div class="layui-tab-content"><div class="layui-tab-item layui-show"><form class="layui-form editor-form-node">
+<div class="layui-form-item"><label class="layui-form-label">节点名称</label><div class="layui-input-block"><input class="layui-input" name="value" value="{{=d.value}}"></div></div>
+<div class="layui-form-item"><label class="layui-form-label">源 HTML 表达式</label><div class="layui-input-block" codemirror="row-source" data-value="{{=d.data.object['row-source'] || '${resp.html}'}}"></div></div>
+<div class="layui-form-item"><label class="layui-form-label">容器 CSS 选择器</label><div class="layui-input-block"><input class="layui-input" name="row-selector" value="{{=d.data.object['row-selector']}}" placeholder="例如 article.item"></div></div>
+<div class="layui-form-item"><label class="layui-form-label">字段 JSON 数组</label><div class="layui-input-block" codemirror="row-fields" data-value="{{=d.data.object['row-fields']}}"></div></div>
+<div class="layui-form-item"><label class="layui-form-label">结果变量</label><div class="layui-input-block"><input class="layui-input" name="row-target" value="{{=d.data.object['row-target'] || 'rows'}}"></div></div>
+<div class="layui-form-item"><label class="layui-form-label">行数限制</label><div class="layui-input-block"><input class="layui-input" type="number" min="0" name="row-limit" value="{{=d.data.object['row-limit'] || '0'}}"></div></div>
+<p style="padding:12px;color:var(--gf-muted)">每个容器输出一行，缺失字段保留空字符串。字段使用相对 CSS 选择器，:scope 表示容器自身。字段示例 [{"name":"标题","selector":"h2","type":"text"},{"name":"链接","selector":"a","type":"attr","attr":"href"}]。支持 text、attr、outerhtml。行数 0 表示不限，输出可引用 ${rows[i]['标题']}。</p>
+</form></div></div></div>

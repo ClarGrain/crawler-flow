@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 860" width="1440" height="860" role="img" aria-labelledby="title desc">
+<title id="title">web-crawler-flow 功能架构</title><desc id="desc">可视化采集编排、统一执行队列、安全试跑和数据治理能力的示意图，不是运行界面截图。</desc>
+<defs>
+  <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0b1326"/><stop offset="1" stop-color="#111d36"/></linearGradient>
+  <linearGradient id="accent" x2="1" y2="0"><stop stop-color="#65a7ff"/><stop offset="1" stop-color="#69e7cb"/></linearGradient>
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#8fb1e0" stroke-opacity=".075"/></pattern>
+  <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0L9 4.5 0 9Z" fill="#7ba9e5"/></marker>
+  <style>
+  text{font-family:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",Arial,sans-serif}
+  .title{fill:#f4f8ff;font-size:46px;font-weight:700}.sub{fill:#a9bdd9;font-size:22px}
+  .tag{fill:#79b3fd;font-size:15px;font-weight:700;letter-spacing:2px}.h{fill:#eef5ff;font-size:25px;font-weight:700}
+  .text{fill:#a7bbd6;font-size:18px}.tiny{fill:#9ab5d9;font-size:15px}.num{fill:#eaf5ff;font-size:38px;font-weight:700}
+  .box{fill:#14233c;stroke:#304766;stroke-width:1.5}.line{stroke:#7ba9e5;stroke-width:2;fill:none;marker-end:url(#arrow)}
+  </style>
+</defs>
+<rect width="1440" height="860" rx="24" fill="url(#bg)"/>
+<rect width="1440" height="860" rx="24" fill="url(#grid)"/>
+<g transform="translate(56 42)">
+ <rect width="6" height="105" rx="3" fill="url(#accent)"/>
+ <text class="tag" x="24" y="19">WEB-CRAWLER-FLOW / SYSTEM OVERVIEW</text>
+ <text class="title" x="24" y="70">可视化采集，从编排到可信交付</text>
+ <text class="sub" x="24" y="107">JDK 17 · Spring Boot 3.5 · MySQL 8 · Quartz · Docker Compose</text>
+ <rect x="1130" y="9" width="194" height="42" rx="21" fill="#142a38" stroke="#3c8c88"/>
+ <text x="1227" y="36" text-anchor="middle" fill="#8ce9d4" font-size="17" font-weight="700">2026.12 最新能力</text>
+</g>
+<g transform="translate(56 188)">
+ <text class="tag" x="0" y="0">01 / FLOW DESIGN</text>
+ <rect class="box" x="0" y="24" width="284" height="140" rx="16"/>
+ <circle cx="31" cy="57" r="15" fill="#233d5f"/><text x="31" y="63" text-anchor="middle" fill="#83bbff" font-size="18">1</text>
+ <text class="h" x="55" y="66">可视化编排</text>
+ <text class="text" x="22" y="103">23 类节点 · 18 套模板</text><text class="text" x="22" y="132">条件、循环、子流程与版本</text>
+ <path class="line" d="M290 94 H326"/>
+ <rect class="box" x="336" y="24" width="284" height="140" rx="16"/>
+ <circle cx="367" cy="57" r="15" fill="#233d5f"/><text x="367" y="63" text-anchor="middle" fill="#83bbff" font-size="18">2</text>
+ <text class="h" x="391" y="66">采集与提取</text>
+ <text class="text" x="358" y="103">HTTP / JSON / 动态渲染</text><text class="text" x="358" y="132">CSS / XPath / JSONPath</text>
+ <path class="line" d="M626 94 H662"/>
+ <rect class="box" x="672" y="24" width="284" height="140" rx="16"/>
+ <circle cx="703" cy="57" r="15" fill="#233d5f"/><text x="703" y="63" text-anchor="middle" fill="#83bbff" font-size="18">3</text>
+ <text class="h" x="727" y="66">统一执行队列</text>
+ <text class="text" x="694" y="103">定时、手动与参数运行</text><text class="text" x="694" y="132">限流、退避、断点续跑</text>
+ <path class="line" d="M962 94 H998"/>
+ <rect class="box" x="1008" y="24" width="320" height="140" rx="16"/>
+ <circle cx="1039" cy="57" r="15" fill="#233d5f"/><text x="1039" y="63" text-anchor="middle" fill="#83bbff" font-size="18">4</text>
+ <text class="h" x="1063" y="66">数据中心</text>
+ <text class="text" x="1030" y="103">清洗、去重、质量规则</text><text class="text" x="1030" y="132">归档、导出、数据出口 API</text>
+</g>
+<g transform="translate(56 393)">
+ <text class="tag" x="0" y="0">02 / SAFE RUNS &amp; GOVERNANCE</text>
+ <rect x="0" y="24" width="653" height="220" rx="18" fill="#122b39" stroke="#2f7e8c" stroke-width="1.5"/>
+ <text class="h" x="24" y="67">安全试跑链路</text><rect x="414" y="43" width="213" height="32" rx="16" fill="#13454b"/>
+ <text x="520" y="65" text-anchor="middle" fill="#95f1dc" font-size="16" font-weight="bold">最多 10 行 · 10 次目标请求</text>
+ <rect x="26" y="91" width="177" height="66" rx="12" fill="#1c4751"/><text x="114" y="119" text-anchor="middle" fill="#e5fcfa" font-size="19" font-weight="bold">只读试跑</text><text x="114" y="143" text-anchor="middle" fill="#9cd5ce" font-size="15">拦截写入与通知</text>
+ <path class="line" d="M205 125 H235"/>
+ <rect x="241" y="91" width="174" height="66" rx="12" fill="#1c4751"/><text x="328" y="119" text-anchor="middle" fill="#e5fcfa" font-size="19" font-weight="bold">临时结果集</text><text x="328" y="143" text-anchor="middle" fill="#9cd5ce" font-size="15">不污染正式数据</text>
+ <path class="line" d="M417 125 H447"/>
+ <rect x="453" y="91" width="174" height="66" rx="12" fill="#1c4751"/><text x="540" y="119" text-anchor="middle" fill="#e5fcfa" font-size="19" font-weight="bold">质量验收转正</text><text x="540" y="143" text-anchor="middle" fill="#9cd5ce" font-size="15">人工确认</text>
+ <text class="tiny" x="26" y="190">动态 JS 渲染和外部写操作不在安全试跑中执行。</text>
+ <text class="tiny" x="26" y="216">GET / HEAD 依赖目标站遵守只读方法约定。</text>
+ <rect class="box" x="675" y="24" width="653" height="220" rx="18"/>
+ <text class="h" x="699" y="67">运行与安全治理</text>
+ <g class="text">
+ <circle cx="709" cy="102" r="4" fill="#77d9c8"/><text x="725" y="109">多租户隔离 · 四角色 · 登录撤权与 CSRF</text>
+ <circle cx="709" cy="139" r="4" fill="#77d9c8"/><text x="725" y="146">任务进度、批量续跑、调度冲突和告警</text>
+ <circle cx="709" cy="176" r="4" fill="#77d9c8"/><text x="725" y="183">密钥加密、敏感参数脱敏、生产配置校验</text>
+ <circle cx="709" cy="213" r="4" fill="#77d9c8"/><text x="725" y="220">AI 生成与诊断建议 · 人工确认 · 本地规则兜底</text>
+ </g>
+</g>
+<g transform="translate(56 692)">
+ <rect x="0" y="0" width="1328" height="108" rx="16" fill="#101f35" stroke="#3d5276"/>
+ <text class="tag" x="24" y="33">03 / BASELINE</text><text class="tiny" x="24" y="65">迁移前 CI #37</text><text class="tiny" x="24" y="90">2026-12-30</text>
+ <path d="M220 18V90 M500 18V90 M780 18V90 M1060 18V90" stroke="#344b70"/>
+ <text class="num" x="360" y="51" text-anchor="middle">321</text><text class="tiny" x="360" y="80" text-anchor="middle">Java 单测</text>
+ <text class="num" x="640" y="51" text-anchor="middle">102</text><text class="tiny" x="640" y="80" text-anchor="middle">真实 MySQL 断言</text>
+ <text class="num" x="920" y="51" text-anchor="middle">18</text><text class="tiny" x="920" y="80" text-anchor="middle">Compose 断言</text>
+ <text class="num" x="1194" y="51" text-anchor="middle" fill="#9ff0d4">PASS</text><text class="tiny" x="1194" y="80" text-anchor="middle">Docker 构建</text>
+</g>
+<text x="1385" y="837" text-anchor="end" font-size="14" fill="#7e9bbe">功能架构示意 · 非实际运行数据 · 迁移前基线 a97841b</text>
+</svg>

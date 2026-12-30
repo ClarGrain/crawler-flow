@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>仪表盘 · CrawlerFlow</title>
+	<link rel="icon" type="image/svg+xml" href="resources/orbit.svg">
+	<link rel="stylesheet" href="js/layui/css/layui.css">
+	<link rel="stylesheet" href="css/layui-blue.css?v=5">
+	<link rel="stylesheet" href="css/modern.css?v=5">
+	<link rel="stylesheet" href="css/execution-results.css?v=5">
+	<link rel="stylesheet" href="css/dashboard.css?v=6">
+	<script defer src="js/orbit.js?v=6"></script>
+	<link rel="stylesheet" href="css/request-log.css?v=1" />
+	<script defer src="js/request-log.js?v=1"></script>
+	<script defer src="js/execution-results.js?v=12"></script>
+	<script defer src="js/dashboard.js?v=7"></script>
+	<script defer src="js/batch2-dashboard.js?v=5"></script>
+<script defer src="js/access.js?v=4"></script>
+<link rel="stylesheet" href="css/operations.css?v=2">
+<script defer src="js/insights.js?v=1"></script>
+</head>
+<body class="gf-dashboard">
+<main class="gf-page">
+	<div id="gf-stats-error" class="gf-demo-banner" role="alert" hidden></div>
+	<section class="gf-orbit-hero" aria-labelledby="gf-volume-heading">
+		<div class="gf-orbit-zone">
+			<div class="gf-orbit-map">
+				<canvas data-orbit data-labels aria-hidden="true"></canvas>
+				<a data-menu href="crawlerList.html" title="打开爬虫列表">网页请求</a>
+				<a data-menu href="selector-health.html" title="打开选择器健康检查">数据解析</a>
+				<a data-menu href="functions.html" title="打开函数库">数据清洗</a>
+				<a data-menu href="datasources.html" title="打开数据源管理">结果存储</a>
+			</div>
+			<button type="button" data-orbit-toggle>暂停动效</button>
+		</div>
+		<div class="gf-readout">
+			<div class="gf-kicker">DATA ORBIT <span></span><time id="gf-updated">正在同步</time>
+				<button id="gf-refresh" type="button" aria-label="刷新" title="刷新数据">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>
+				</button>
+			</div>
+			<h1 id="gf-volume-heading">近 7 天输出量</h1>
+			<div class="gf-volume"><strong id="gf-output-total">—</strong> 行</div>
+			<div class="gf-today"><span>今日执行 <b id="gf-today">—</b> 次</span><span>成功率 <b id="gf-today-rate">—</b></span></div>
+			<dl class="gf-telemetry">
+				<div><dt>近 7 天执行</dt><dd id="gf-total">—</dd></div>
+				<div><dt>成功率</dt><dd id="gf-rate">—</dd></div>
+				<div><dt>平均耗时</dt><dd id="gf-duration">—</dd></div>
+			</dl>
+			<div class="gf-head-actions">
+				<a class="layui-btn layui-btn-normal" href="editor.html"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5v14"/></svg>新建流程</a>
+				<a class="layui-btn" data-menu href="crawlerList.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3h6v6H3zM15 3h6v6h-6zM9 15h6v6H9zM6 9v3h12V9M12 12v3"/></svg>流程编排</a>
+			</div>
+		</div>
+	</section>
+	<section class="gf-live" aria-label="实时运行状态" hidden id="live">
+		<a data-menu href="tasks.html" id="live-tasks"></a>
+		<a data-menu href="data-center.html" id="live-saved"></a>
+		<a data-menu href="calendar.html" id="live-scheduler"></a>
+		<a data-menu href="selector-health.html" id="live-health"></a>
+	</section>
+	<div class="gf-dash-grid">
+		<aside>
+			<section class="gf-card gf-trend-card" aria-label="近七日执行统计">
+				<div class="gf-section-head">
+					<div><small>EXECUTIONS</small><h2>执行趋势</h2></div>
+					<div class="gf-legend"><span>成功</span><span>失败</span><span hidden id="gf-other-key">其他</span></div>
+				</div>
+				<div class="gf-trend" id="gf-trend"></div>
+				<dl class="gf-telemetry gf-week">
+					<div><dt>执行次数</dt><dd id="week-total">—</dd></div>
+					<div><dt>成功</dt><dd id="week-success">—</dd></div>
+					<div><dt>失败</dt><dd id="week-failed">—</dd></div>
+				</dl>
+			</section>
+			<section class="gf-card gf-resources">
+				<div class="gf-section-head"><h2>工作空间</h2></div>
+				<a href="crawlerList.html" data-menu>爬虫流程<span id="gf-flow-count">—</span></a>
+				<a href="datasources.html" data-menu>数据源<span id="gf-source-count">—</span></a>
+				<a href="alerts.html" data-menu>未处理告警<span id="gf-alert-count">—</span></a>
+				<div id="gf-top-failures"></div>
+				<div id="gf-slow"></div>
+			</section>
+		</aside>
+		<section class="gf-card gf-recent-card">
+			<div class="gf-section-head"><h2>最近执行</h2><a class="gf-all-runs" href="history.html" data-menu>全部记录 <span aria-hidden="true">→</span></a></div>
+			<div class="gf-table-wrap">
+				<table class="gf-table">
+					<thead><tr><th>流程名称</th><th>状态</th><th>开始时间</th><th>耗时</th><th>触发方式</th><th>输出行数</th><th>操作</th></tr></thead>
+					<tbody id="gf-recent"><tr><td colspan="7"><div class="gf-skeleton gf-skeleton-row"></div></td></tr></tbody>
+				</table>
+			</div>
+		</section>
+	</div>
+<section class="gf-card op-card" id="insights" data-mode="quality"></section>
+</main>
+</body>
+</html>

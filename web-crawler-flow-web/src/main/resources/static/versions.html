@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>版本管理</title>
+<link rel="icon" type="image/svg+xml" href="resources/orbit.svg"><link rel="stylesheet" href="js/layui/css/layui.css" /><link rel="stylesheet" href="css/layui-blue.css?v=5" /><link rel="stylesheet" href="css/modern.css?v=5" />
+<script type="text/javascript" src="js/layui/layui.all.js"></script>
+<style>
+.gf-v-table th{background:var(--gf-panel)}
+.gf-v-table td:nth-child(3),.gf-v-table td:nth-child(4){min-width:130px;max-width:320px;white-space:normal;overflow-wrap:anywhere;line-height:1.65}
+.gf-v-no{font:550 13px var(--gf-mono);color:var(--gf-accent)}
+.gf-v-table td{padding-block:16px}
+.gf-v-table td:nth-child(2),.gf-v-table td:nth-child(5){font:11.5px/1.6 var(--gf-mono);color:var(--gf-muted)}
+.gf-v-table td:last-child{white-space:nowrap}
+.gf-v-table .layui-btn+.layui-btn{margin-left:7px}
+.gf-v-table .layui-btn{padding:0 10px}
+.gf-diff-card{padding:22px 24px;margin-top:20px}
+.gf-diff-card .gf-section-title{margin-bottom:15px;padding-bottom:15px;border-bottom:1px solid var(--gf-border)}
+.gf-diff-card .gf-diff b{color:var(--gf-accent);font-family:var(--gf-mono)}
+@media(max-width:640px){.gf-v-table .layui-btn+.layui-btn{margin-left:0}.gf-diff-card{padding:18px}}
+.gf-diff{font-size:13px;line-height:1.9;color:var(--gf-ink);overflow-wrap:anywhere}
+.gf-diff b{font-variant-numeric:tabular-nums}
+</style><script defer src="js/responsive-table.js?v=3"></script>
+<link rel="stylesheet" href="css/editor-workbench.css?v=7"><script defer src="js/editor-version.js?v=2"></script>
+<script defer src="js/access.js?v=2"></script>
+</head><body>
+<div class="gf-page">
+  <div class="gf-page-head"><div><div class="gf-page-title" id="title">版本管理</div>
+  <div class="gf-page-sub">每次保存会保留版本。可与当前流程对比，或回滚到指定版本。</div></div>
+  <button class="layui-btn" onclick="load()" type="button">刷新</button></div>
+  <div class="gf-card" id="version-status" role="status" style="display:none;padding:16px;margin-bottom:16px"></div>
+  <div class="gf-card"><div class="gf-table-wrap"><table class="gf-table gf-v-table">
+    <thead><tr><th>版本</th><th>保存时间</th><th>变更说明</th><th>操作人</th><th>XML 大小</th><th>操作</th></tr></thead>
+    <tbody id="body"><tr><td colspan="6">加载中…</td></tr></tbody>
+  </table></div></div>
+  <div class="gf-card gf-diff-card" id="diff-card" style="display:none">
+    <div class="gf-section-title" id="diff-title">对比摘要</div><div class="gf-diff" id="diff-body"></div>
+  </div>
+</div>
+<script>
+var q=new URLSearchParams(location.search), id=q.get('id'), name=q.get('name')||'';
+if(name)document.getElementById('title').textContent='版本管理 · '+name;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmtTime(v){if(!v)return'—';var d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString('zh-CN',{hour12:false})}
+function message(d){return d&&typeof d.message==='string'?d.message:'';}
+function object(d){return d!==null&&typeof d==='object'&&!Array.isArray(d);}
+function count(n){return typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;}
+function version(n){return (typeof n==='number'||typeof n==='string')&&/^[1-9]\d*$/.test(String(n))&&Number.isSafeInteger(Number(n));}
+function versionNo(v){return v.versionNo!=null?v.versionNo:v.versionno;}
+async function requestJSON(url,options){
+  var r;
+  try{r=await fetch(url,options);}catch(e){throw Error('网络连接失败，请检查连接后重试');}
+  var d;
+  try{d=await r.json();}catch(e){throw Error(r.ok?'响应不是有效 JSON':'HTTP '+r.status+'，响应不是有效 JSON');}
+  if(!r.ok)throw Error('HTTP '+r.status+(message(d)?' · '+message(d):''));
+  if(object(d)&&(d.ok===false||d.success===false||Object.prototype.hasOwnProperty.call(d,'code')))
+    throw Error(message(d)||'业务响应异常');
+  return d;
+}
+function failure(root,label,error,retry){
+  root.replaceChildren();
+  var note=document.createElement('span');note.textContent=label+'：'+error.message+' ';root.appendChild(note);
+  var button=document.createElement('button');button.type='button';button.className='layui-btn layui-btn-sm';
+  button.textContent='重试';button.onclick=retry;root.appendChild(button);
+}
+var listSequence=0,diffSequence=0;
+function load(){
+  var seq=++listSequence,tb=document.getElementById('body');
+  tb.innerHTML='<tr><td colspan="6">加载中…</td></tr>';
+  function failed(e){if(seq===listSequence)failure(tb.rows[0].cells[0],'版本加载失败',e,load);}
+  if(!id||!id.trim()||id==='null'||id==='undefined'){failed(Error('缺少有效流程 ID'));return;}
+  return requestJSON('/crawler/versions?id='+encodeURIComponent(id)).then(function(rows){
+    if(seq!==listSequence)return;
+    if(!Array.isArray(rows)||!rows.every(function(v){return object(v)&&version(versionNo(v));}))
+      throw Error(message(rows)||'版本列表响应格式错误');
+    if(!rows.length){tb.innerHTML='<tr><td colspan="6"><div class="gf-empty">暂无版本，保存一次流程后自动生成 v1</div></td></tr>';return;}
+    tb.innerHTML=rows.map(function(v,i){
+      var no=Number(versionNo(v)),length=v.xmlLength!=null?v.xmlLength:v.xmllength;
+      return '<tr><td class="gf-v-no">v'+no+(i===0?' <span class="gf-badge gf-badge-success">最新</span>':'')+'</td>'
+      +'<td>'+fmtTime((v.createDate||v.createdate))+'</td><td>'+esc(v.remark||'—')+'</td><td>'+esc((v.createdBy||v.createdby)||'—')+'</td>'
+      +'<td>'+esc(length==null?0:length)+' 字符</td>'
+      +'<td><a class="layui-btn layui-btn-sm" onclick="diff('+no+')">与当前对比</a> '
+      +'<a class="layui-btn layui-btn-sm layui-btn-danger" onclick="rollback('+no+')">回滚到此版</a></td></tr>';
+    }).join('');
+  }).catch(failed);
+}
+function diff(v){
+  var seq=++diffSequence,body=document.getElementById('diff-body');
+  document.getElementById('diff-card').style.display='block';
+  document.getElementById('diff-title').textContent='v'+v+' → 当前版本 对比摘要';
+  body.textContent='加载中…';
+  return requestJSON('/crawler/version/diff?id='+encodeURIComponent(id)+'&from='+encodeURIComponent(v)+'&to=0').then(function(d){
+    if(seq!==diffSequence)return;
+    var fields=['nodesFrom','nodesTo','edgesFrom','edgesTo','linesAdded','linesRemoved','sizeFrom','sizeTo'];
+    if(!object(d)||!fields.every(function(k){return count(d[k]);}))throw Error(message(d)||'对比响应格式错误');
+    function shapes(m){if(m!=null&&!object(m))throw Error('节点构成响应格式错误');var k=Object.keys(m||{});return k.length?k.map(function(s){return s+'×'+m[s]}).join('、'):'无'}
+    body.innerHTML=
+      '节点数 <b>'+d.nodesFrom+' → '+d.nodesTo+'</b>，连线数 <b>'+d.edgesFrom+' → '+d.edgesTo+'</b><br>'
+      +'节点构成：'+esc(shapes(d.shapesFrom))+' → '+esc(shapes(d.shapesTo))+'<br>'
+      +'XML 行级变化：新增 <b>'+d.linesAdded+'</b> 行，删除 <b>'+d.linesRemoved+'</b> 行；大小 '+d.sizeFrom+' → '+d.sizeTo+' 字符';
+  }).catch(function(e){if(seq===diffSequence)failure(body,'对比失败',e,function(){window.diff(v);});});
+}
+function rollback(v){
+  if(!confirm('确定回滚到 v'+v+'？保留当前调度时间，回滚流程定义并记为新版本。'))return;
+  var status=document.getElementById('version-status');status.style.display='block';status.textContent='正在回滚…';
+  return requestJSON('/crawler/version/rollback?id='+encodeURIComponent(id)+'&version='+encodeURIComponent(v),{method:'POST'})
+    .then(function(d){
+      if(!object(d)||d.ok!==true||!version(d.newVersion))throw Error(message(d)||'回滚响应格式错误');
+      status.style.display='none';status.replaceChildren();
+      alert('已回滚到 v'+v+'，记为新版本 v'+d.newVersion);load();
+    }).catch(function(e){failure(status,'回滚失败',e,function(){rollback(v);});});
+}
+load();
+</script></body></html>

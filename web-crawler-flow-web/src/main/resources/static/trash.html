@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>回收站 · CrawlerFlow</title>
+  <link rel="icon" type="image/svg+xml" href="resources/orbit.svg">
+  <link rel="stylesheet" href="js/layui/css/layui.css">
+  <link rel="stylesheet" href="css/modern.css?v=5">
+  <link rel="stylesheet" href="css/workspace.css?v=1">
+  <script defer src="js/workspace.js?v=11"></script>
+<script defer src="js/access.js?v=2"></script>
+<script defer src="js/retirement.js?v=1"></script>
+</head>
+<body data-workspace="trash">
+<main class="gf-page">
+  <div class="gf-page-head">
+    <div><h1 class="gf-page-title">回收站</h1><div class="gf-page-sub">流程移入回收站后停止调度。恢复时保留原编号和版本，需手动重新启用。</div></div>
+    <button class="ws-btn" id="reload" type="button">刷新</button>
+  </div>
+
+  <p role="status" id="ws-status" class="ws-error"></p>
+  <section class="ws-metrics" id="metrics"></section>
+  <section class="gf-card ws-panel" id="panel"><div class="ws-empty">正在读取…</div></section>
+</main>
+</body>
+</html>

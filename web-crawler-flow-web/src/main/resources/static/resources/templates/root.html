@@ -1,0 +1,108 @@
+<div class="layui-tab layui-tab-fixed layui-tab-brief">
+  <ul class="layui-tab-title">
+    <li class="layui-this">全局配置</li>
+    <li>全局参数</li>
+    <li>全局Header</li>
+  </ul>
+  <div class="layui-tab-content editor-form-node">
+    <div class="layui-tab-item layui-show">
+    	<form class="layui-form">
+    		<div class="layui-form-item">
+    			<label class="layui-form-label">爬虫名称</label>
+    			<div class="layui-input-block">
+    				<input type="text" name="flowName" placeholder="请输入爬虫名称" autocomplete="off" class="layui-input" value="{{d.data.object.flowName || '未定义名称'}}">
+    			</div>
+    		</div>
+    		<div class="layui-form-item">
+    			<label class="layui-form-label">线程数</label>
+    			<div class="layui-input-block">
+    				<input type="text" name="threadCount" placeholder="请输入线程数" autocomplete="off" class="layui-input" value="{{=d.data.object.threadCount}}">
+    			</div>
+    		</div>
+		<div class="layui-form-item">
+			<label class="layui-form-label">请求头模板</label>
+			<div class="layui-input-block">
+				<select name="header-template">
+					<option value="" {{!d.data.object['header-template'] ? 'selected':''}}>不套模板/跟随全局</option>
+					<option value="chrome-windows" {{d.data.object['header-template'] == 'chrome-windows' ? 'selected':''}}>Chrome / Windows</option>
+					<option value="chrome-mac" {{d.data.object['header-template'] == 'chrome-mac' ? 'selected':''}}>Chrome / macOS</option>
+					<option value="edge-windows" {{d.data.object['header-template'] == 'edge-windows' ? 'selected':''}}>Edge / Windows</option>
+					<option value="firefox-windows" {{d.data.object['header-template'] == 'firefox-windows' ? 'selected':''}}>Firefox / Windows</option>
+					<option value="safari-mac" {{d.data.object['header-template'] == 'safari-mac' ? 'selected':''}}>Safari / macOS</option>
+					<option value="mobile-android" {{d.data.object['header-template'] == 'mobile-android' ? 'selected':''}}>Chrome / Android</option>
+					<option value="mobile-ios" {{d.data.object['header-template'] == 'mobile-ios' ? 'selected':''}}>Safari / iOS</option>
+					<option value="api-json" {{d.data.object['header-template'] == 'api-json' ? 'selected':''}}>JSON API 客户端</option>
+					<option value="curl" {{d.data.object['header-template'] == 'curl' ? 'selected':''}}>curl</option>
+					<option value="random" {{d.data.object['header-template'] == 'random' ? 'selected':''}}>随机浏览器模板</option>
+					<option value="none" {{d.data.object['header-template'] == 'none' ? 'selected':''}}>不套模板</option>
+				</select>
+			</div>
+		</div>
+		<div class="layui-form-item">
+			<label class="layui-form-label">代理池</label>
+			<div class="layui-input-block">
+				<textarea name="proxy-pool" placeholder="每行一个代理，如 http://127.0.0.1:7890；留空用全局代理池" class="layui-textarea">{{=d.data.object['proxy-pool'] || ''}}</textarea>
+			</div>
+		</div>
+		<div class="layui-form-item">
+			<label class="layui-form-label">代理轮换</label>
+			<div class="layui-input-block">
+				<select name="proxy-strategy">
+					<option value="round-robin" {{d.data.object['proxy-strategy'] != 'random' ? 'selected':''}}>轮询 round-robin</option>
+					<option value="random" {{d.data.object['proxy-strategy'] == 'random' ? 'selected':''}}>随机 random</option>
+				</select>
+			</div>
+		</div>
+    			<div class="layui-form-item"><label class="layui-form-label">登录凭据</label><div class="layui-input-block"><input type="text" name="credential" placeholder="全局默认凭据名称，节点可覆盖" autocomplete="off" class="layui-input" value="{{=d.data.object['credential'] || ''}}"></div></div>
+		<div class="layui-form-item"><label class="layui-form-label">请求总量上限</label><div class="layui-input-block"><input type="text" name="max-requests" placeholder="单次运行请求上限，默认 5000" autocomplete="off" class="layui-input" value="{{=d.data.object['max-requests'] || ''}}"></div></div>
+		<div class="layui-form-item"><label class="layui-form-label">参数Schema</label><div class="layui-input-block"><textarea name="param-schema" placeholder='[{"name":"keyword","type":"string","required":true,"description":"关键词"}]' class="layui-textarea">{{=d.data.object['param-schema'] || ''}}</textarea></div></div>
+</form>
+    </div>
+    <div class="layui-tab-item">
+   		<form class="layui-form">
+	    	{{# layui.each(d.data.object['parameter-name'],function(index){ }}
+	    		<div class="layui-form-item layui-form-relative">
+	    			<i class="layui-icon layui-icon-close header-remove"></i>  
+	    			<label class="layui-form-label">参数名</label>
+	    			<div class="layui-input-block">
+	    				<input type="text" name="parameter-name" placeholder="请输入参数名" autocomplete="off" class="layui-input array" value="{{=d.data.object['parameter-name'][index]}}">
+	    			</div>
+	    		</div>
+	    		<div class="layui-form-item">
+	    			<label class="layui-form-label">参数值</label>
+	    			<div class="layui-input-block array" placeholder="请输入参数值" codemirror="parameter-value" data-value="{{=d.data.object['parameter-value'][index]}}"></div>
+	    		</div>
+	    		<hr>
+	   		{{# }) }}
+	   		<div class="layui-form-item">
+	   			<div class="layui-input-block">
+	    			<button class="layui-btn parameter-add" type="button">添加一个参数</button>
+	    		</div>
+	    	</div>
+	    </form>
+    </div>
+    <div class="layui-tab-item">
+   		<form class="layui-form">
+	    	{{# layui.each(d.data.object['header-name'],function(index){ }}
+	    		<div class="layui-form-item layui-form-relative">
+	    			<i class="layui-icon layui-icon-close header-remove"></i>  
+	    			<label class="layui-form-label">header名</label>
+	    			<div class="layui-input-block">
+	    				<input type="text" name="header-name" placeholder="请输入header名" autocomplete="off" class="layui-input array" value="{{=d.data.object['header-name'][index]}}">
+	    			</div>
+	    		</div>
+	    		<div class="layui-form-item">
+	    			<label class="layui-form-label">header值</label>
+	    			<div class="layui-input-block array" placeholder="请输入header值" codemirror="header-value" data-value="{{=d.data.object['header-value'][index]}}"></div>
+	    		</div>
+	    		<hr>
+	   		{{# }) }}
+	   		<div class="layui-form-item">
+	   			<div class="layui-input-block">
+	    			<button class="layui-btn header-add" type="button">添加一个Header</button>
+	    		</div>
+	    	</div>
+	    </form>
+    </div>
+  </div>
+</div>

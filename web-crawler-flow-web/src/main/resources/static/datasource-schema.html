@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据源结构与映射 · CrawlerFlow</title><link rel="icon" type="image/svg+xml" href="resources/orbit.svg">
+<link rel="stylesheet" href="js/layui/css/layui.css"><link rel="stylesheet" href="css/modern.css?v=5"><link rel="stylesheet" href="css/data-center.css?v=10">
+<script defer src="js/datasource-schema.js?v=1"></script></head>
+<body><main class="gf-page"><div class="gf-page-head"><div><h1 class="gf-page-title">数据源结构与映射</h1><p class="gf-page-sub">所有连接操作均需主动点击。只生成安全字段定义，确认后创建新表，不覆盖已有表。</p></div><a class="layui-btn" href="datasources.html">返回数据源</a></div>
+<p role="alert" id="ds-error" class="dc-bad"></p>
+<section class="gf-card dc-panel"><h2>数据源健康</h2><p id="ds-info"></p><div class="dc-filter"><label>自动检测<input id="ds-auto" type="checkbox"></label><label>周期分钟<input id="ds-minutes" type="number" min="1" max="1440" value="15"></label><button id="ds-health" class="layui-btn">保存检测策略</button><button id="ds-test" class="layui-btn">现在检测</button></div></section>
+<section class="gf-card dc-panel"><h2>浏览表结构</h2><div class="dc-filter"><button id="ds-tables" class="layui-btn">连接并读取表</button><select id="ds-table" aria-label="数据库表"></select><button id="ds-columns" class="layui-btn">读取字段</button></div><pre id="ds-metadata"></pre></section>
+<section class="gf-card dc-panel"><h2>输出字段建表向导</h2><p class="dc-note">目标表名和字段名只支持英文字母、数字与下划线。支持 VARCHAR、TEXT、NUMBER、INTEGER、BOOLEAN、DATETIME。预览令牌 5 分钟有效、仅可使用一次。</p>
+<div class="dc-filter"><label>从数据集导入列<select id="ds-dataset"></select></label><button id="ds-load-fields" class="layui-btn">读取字段并生成映射</button><label>新表名<input id="ds-new-table" placeholder="collected_items"></label></div>
+<label>字段映射 JSON<textarea id="ds-fields" class="layui-textarea" rows="8">[{"name":"item_name","type":"VARCHAR","required":false},{"name":"amount","type":"NUMBER"}]</textarea></label>
+<div class="dc-actions"><button id="ds-preview" class="layui-btn">预览 SQL</button><button id="ds-create" disabled class="layui-btn layui-btn-danger">确认创建新表</button></div><pre id="ds-sql"></pre></section>
+</main></body></html>

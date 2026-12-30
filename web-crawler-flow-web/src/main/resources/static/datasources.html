@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>数据源管理</title>
+	<link rel="icon" type="image/svg+xml" href="resources/orbit.svg">
+	<style>
+		.gf-datasources .layui-table-cell{font-size:13px}
+		.gf-datasources .layui-table td{padding-block:16px}
+		.gf-datasources .layui-table-cell .layui-btn{border:1px solid var(--gf-border);background:var(--gf-card);padding:0 10px}
+		.gf-datasources .layui-table-cell .layui-btn:hover{color:var(--gf-accent);border-color:var(--gf-accent)}
+		.gf-datasources .layui-table-cell .btn-remove:hover{color:var(--gf-danger);border-color:var(--gf-danger)}
+		.gf-datasources [data-field=driverClassName] .layui-table-cell{font-family:var(--gf-mono);font-size:11.5px;overflow-wrap:anywhere}
+		.gf-datasources [data-field=createDate] .layui-table-cell{font-family:var(--gf-mono);font-size:11px;color:var(--gf-muted)}
+		@media(max-width:700px){
+			.gf-datasources .layui-table-header,.gf-datasources .layui-table-main colgroup{display:none}
+			.gf-datasources .layui-table-main :is(table,tbody){display:block;width:100%!important}
+			.gf-datasources .layui-table-main tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:14px 8px;border-bottom:1px solid var(--gf-border-soft)}
+			.gf-datasources .layui-table-main tr:last-child{border-bottom:0}
+			.gf-datasources .layui-table-main td{min-width:0;padding:0;border:0;text-align:left}
+			.gf-datasources .layui-table-main td:first-child{display:none}
+			.gf-datasources .layui-table-main td:nth-child(2){font-weight:600}
+			.gf-datasources .layui-table-main td:nth-child(3),.gf-datasources .layui-table-main td:nth-child(4){grid-column:1/-1;color:var(--gf-muted);font-size:12px}
+			.gf-datasources .layui-table-main td:last-child{grid-column:2;grid-row:1}
+			.gf-datasources .layui-table-cell{height:auto;width:auto!important;line-height:1.6;padding:0;white-space:normal;overflow-wrap:anywhere}
+			.gf-datasources .layui-table-page{height:auto;white-space:normal}
+			.gf-datasources .layui-table-page .layui-laypage{display:flex;flex-wrap:wrap;gap:6px}
+		}
+	</style>
+	<link rel="stylesheet" href="js/layui/css/layui.css" />
+	<link rel="stylesheet" href="css/layui-blue.css?v=5" />
+	<link rel="stylesheet" href="css/modern.css?v=5" />
+	<script type="text/javascript" src="js/layui/layui.all.js" ></script>
+<script defer src="js/access.js?v=2"></script>
+</head>
+<body class="gf-datasources">
+<div class="gf-page">
+	<div class="gf-page-head">
+		<div><div class="gf-page-title">数据源管理</div><div class="gf-page-sub">维护爬虫流程可连接的数据库，节点中可直接选用</div></div>
+		<a class="layui-btn layui-btn-normal" href="datasource-edit.html"><i class="layui-icon">&#xe654;</i>添加数据源</a>
+	</div>
+	<div class="gf-card"><table class="layui-table" id="table" lay-filter="table"></table></div>
+</div>
+<script>
+	var $ = layui.$;
+	var $table = layui.table.render({
+		id : 'table',
+		elem : '#table',
+		url : 'datasource/list',
+		page : true,
+		text : { none : '<div class="gf-empty"><div class="gf-empty-icon">◈</div><h3>暂无数据源</h3><p>点击右上角添加数据源，流程节点中即可选用。</p></div>' },
+		parseData : function(resp){
+			return {
+				code : 0,
+				data : resp.content,
+				count : resp.totalElements
+			}
+		},
+		cols : [[{
+			title : '序号',
+			width : 56,
+			type : 'numbers',
+			align : 'center'
+		},{
+			title : '数据源名称',
+			field : 'name', minWidth : 120
+		},{
+			title : '驱动',
+			field : 'driverClassName', minWidth : 148,
+		},{
+			title : '创建时间',
+			width : 174,
+			field : 'createDate',
+			align : 'center'
+		},{
+			title : '操作',
+			width : 220,
+			align : 'center',
+			templet : '#buttons'
+		}]]
+	})
+	$("body").on('click','.btn-remove',function(){
+		var id = $(this).data('id');
+		layui.layer.confirm('您确定要删除此数据源吗？',{
+			title : '删除'
+		},function(index){
+			$table.reload();
+			$.ajax({
+				url : 'datasource/remove',
+				data : {
+					id : id
+				},
+				success : function(){
+					layui.layer.msg('删除成功',{time : 500},function(){
+						$table.reload();
+					})
+				},
+				error : function(){
+					layui.layer.msg('删除失败，请先检查引用关系')
+				}
+			})
+			layui.layer.close(index);
+		})
+	}).on('click','.btn-usage',function(){
+        var id=$(this).data('id');
+        fetch('datasource/usage?id='+encodeURIComponent(id)).then(function(r){return r.json();}).then(function(r){
+            if(r.code!==1)throw Error(r.message||'读取失败');
+            var d=r.data,box=document.createElement('div');box.style.padding='18px';
+            var p=document.createElement('p');p.textContent='引用流程 '+d.usageCount+' 个。最近检测 '+d.health.status+(d.health.durationMs!=null?'，耗时 '+d.health.durationMs+' ms':'')+(d.health.checkedAt?'，'+new Date(d.health.checkedAt).toLocaleString():'');box.append(p);
+            (d.flows||[]).forEach(function(flow){var a=document.createElement('a');a.href=flow.archived?'trash.html':'editor.html?id='+encodeURIComponent(flow.id);a.textContent=flow.name+(flow.archived?'（回收站）':'');a.style.display='block';a.style.padding='7px 0';box.append(a);});
+            if(d.otherTenantCount){var note=document.createElement('p');note.textContent='另有 '+d.otherTenantCount+' 个其他租户流程引用，当前不显示其详情。';box.append(note);}
+            var b=document.createElement('button');b.type='button';b.className='layui-btn';b.textContent='检测已保存连接';b.onclick=function(){b.disabled=true;fetch('datasource/test-saved?id='+encodeURIComponent(id),{method:'POST'}).then(function(r){return r.json();}).then(function(result){layui.layer.msg(result.message||'检测完成');}).catch(function(){layui.layer.msg('检测失败');}).finally(function(){b.disabled=false;});};box.append(b);
+            layui.layer.open({type:1,title:'数据源依赖与健康',area:[Math.min(innerWidth-24,560)+'px','auto'],content:box.outerHTML,success:function(layero){layero.find('.layui-layer-content').empty().append(box);}});
+        }).catch(function(e){layui.layer.msg(e.message);});
+    }).on('click','.btn-edit',function(){
+		location.href = 'datasource-edit.html?id=' + $(this).data('id');
+	})
+</script>
+<script type="text/html" id="buttons">
+	<a class="layui-btn layui-btn-sm btn-usage" data-id="{{d.id}}">引用 / 健康</a>
+	<a class="layui-btn layui-btn-sm" href="datasource-schema.html?id={{d.id}}">表结构 / 映射</a>
+	<a class="layui-btn layui-btn-sm btn-edit" data-id="{{d.id}}">编辑</a>
+	<a class="layui-btn layui-btn-sm btn-remove" data-id="{{d.id}}">删除</a>
+</script>
+</body>
+</html>

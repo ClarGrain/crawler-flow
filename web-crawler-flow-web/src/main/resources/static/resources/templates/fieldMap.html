@@ -1,0 +1,35 @@
+<div class="layui-tab layui-tab-fixed layui-tab-brief">
+<ul class="layui-tab-title">
+<li class="layui-this">配置</li>
+</ul>
+<div class="layui-tab-content">
+<div class="layui-tab-item layui-show">
+<form class="layui-form editor-form-node">
+<div class="layui-form-item">
+<label class="layui-form-label">节点名称</label>
+<div class="layui-input-block">
+<input name="value" class="layui-input" value="{{=d.value}}">
+</div>
+</div>
+<div class="layui-form-item">
+<label class="layui-form-label">源对象或列表</label>
+<div class="layui-input-block" codemirror="map-source" placeholder="${items}" data-value="{{=d.data.object['map-source']}}">
+</div>
+</div>
+<div class="layui-form-item">
+<label class="layui-form-label">字段映射 JSON</label>
+<div class="layui-input-block">
+<textarea name="map-fields" class="layui-textarea" placeholder='{"名称":"title","金额":{"from":"price","type":"number"}}'>{{=d.data.object['map-fields'] || ''}}</textarea>
+<p class="gf-field-hint">目标字段对应原字段名。支持 keep/string/number/boolean 类型及缺失字段 default，不执行代码。最多 10,000 行、100 个字段。</p>
+</div>
+</div>
+<div class="layui-form-item">
+<label class="layui-form-label">目标变量</label>
+<div class="layui-input-block">
+<input class="layui-input" name="map-target" placeholder="mappedRows" value="{{=d.data.object['map-target'] || 'mappedRows'}}">
+</div>
+</div>
+</form>
+</div>
+</div>
+</div>

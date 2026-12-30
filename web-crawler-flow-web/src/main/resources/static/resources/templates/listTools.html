@@ -1,0 +1,45 @@
+<div class="layui-tab layui-tab-fixed layui-tab-brief">
+<ul class="layui-tab-title">
+<li class="layui-this">配置</li>
+</ul>
+<div class="layui-tab-content">
+<div class="layui-tab-item layui-show">
+<form class="layui-form editor-form-node">
+<div class="layui-form-item">
+<label class="layui-form-label">节点名称</label>
+<div class="layui-input-block">
+<input name="value" class="layui-input" value="{{=d.value}}">
+</div>
+</div>
+<div class="layui-form-item">
+<label class="layui-form-label">源列表或文本</label>
+<div class="layui-input-block" codemirror="list-source" placeholder="${items}" data-value="{{=d.data.object['list-source']}}">
+</div>
+</div>
+<div class="layui-form-item">
+<label class="layui-form-label">操作</label>
+<div class="layui-input-block">
+<select name="list-operation">
+<option value="split" {{d.data.object['list-operation']==='split'?'selected':''}}>按字面分隔符拆分文本</option>
+<option value="join" {{d.data.object['list-operation']==='join'?'selected':''}}>合并为文本</option>
+<option value="flatten" {{d.data.object['list-operation']==='flatten'?'selected':''}}>合并一层嵌套列表</option>
+</select>
+</div>
+</div>
+<div class="layui-form-item">
+<label class="layui-form-label">分隔符</label>
+<div class="layui-input-block">
+<input class="layui-input" name="list-delimiter" placeholder="," value="{{=d.data.object['list-delimiter'] || ','}}">
+</div>
+</div>
+<div class="layui-form-item">
+<label class="layui-form-label">目标变量</label>
+<div class="layui-input-block">
+<input class="layui-input" name="list-target" placeholder="listResult" value="{{=d.data.object['list-target'] || 'listResult'}}">
+</div>
+</div>
+<p class="gf-field-hint">不使用正则。最多 10,000 项或 1,000,000 字符，超限报错，不会静默丢弃。</p>
+</form>
+</div>
+</div>
+</div>

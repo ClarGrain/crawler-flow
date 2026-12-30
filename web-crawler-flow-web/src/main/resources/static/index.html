@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>CrawlerFlow</title>
+		<link rel="icon" type="image/svg+xml" href="resources/orbit.svg">
+		<link rel="stylesheet" href="js/layui/css/layui.css" />
+		<link rel="stylesheet" href="css/layui-blue.css?v=5" />
+		<link rel="stylesheet" href="css/modern.css?v=5" />
+		<link rel="stylesheet" href="css/index.css?v=6" />
+		<script type="text/javascript" src="js/layui/layui.all.js" ></script>
+		<script type="text/javascript" src="js/index.js?v=7" ></script>
+	</head>
+	<body class="layui-layout layui-layout-admin">
+		<div class="layui-header">
+			<div class="layui-logo"><img class="gf-logo-mark" src="resources/orbit.svg" alt=""><span class="gf-logo-text">Crawler<b>Flow</b></span></div>
+			<button class="gf-side-toggle" id="gf-side-toggle" aria-controls="gf-menu" type="button" title="折叠 / 展开侧栏" aria-label="折叠或展开侧栏"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9.5 4v16"/></svg></button>
+			<div class="gf-account">
+				<button type="button" id="gf-search-open" aria-label="搜索菜单" title="搜索菜单（⌘ / Ctrl + K）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+				<button type="button" id="gf-alerts" aria-label="打开告警中心" title="告警中心"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 21h4"/></svg></button>
+				<span class="gf-avatar" aria-hidden="true"></span>
+				<span id="gf-current-user"></span>
+				<button id="gf-logout" type="button" title="退出登录" aria-label="退出登录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H5v16h9M10 12h12m-4-4 4 4-4 4"/></svg></button>
+			</div>
+		</div>
+		<button class="gf-scrim" type="button" aria-label="收起菜单"></button>
+		<div class="layui-side" id="gf-menu">
+			<div class="layui-side-scroll menu-list">
+				<div class="gf-side-label">工作台</div>
+				<ul class="layui-nav layui-nav-tree">
+					<li class="layui-nav-item layui-nav-itemed layui-this"><a role="button" tabindex="0" data-link="dashboard.html" title="仪表盘"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="gf-nav-text">仪表盘</span></a></li>
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="tasks.html" title="任务中心"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 5H3v14h18V5h-4M8 3h8v4H8zM7 12h2m3 0h5M7 16h2m3 0h5"/></svg><span class="gf-nav-text">任务中心</span></a></li>
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="calendar.html" title="调度日历"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg><span class="gf-nav-text">调度日历</span></a></li>
+				</ul>
+				<div class="gf-side-label">爬虫开发</div>
+				<ul class="layui-nav layui-nav-tree">
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="crawlerList.html" title="爬虫列表"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M6 9v4a2 2 0 0 0 2 2h7"/></svg><span class="gf-nav-text">爬虫列表</span></a></li>
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="templates.html" title="示例模板"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span class="gf-nav-text">示例模板</span></a></li>
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="market.html" title="流程市场"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v10h16V10"/><path d="M3 6l1.5-3h15L21 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M9.5 20v-5h5v5"/></svg><span class="gf-nav-text">流程市场</span></a></li>
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="functions.html" title="函数库"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4h-2a4 4 0 0 0-4 4v12"/><path d="M8 8h8"/></svg><span class="gf-nav-text">函数库</span></a></li>
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="ai.html" title="AI 中心"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5l1.7 4.8 4.8 1.7-4.8 1.7L11 16.5l-1.7-4.8L4.5 10l4.8-1.7z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span class="gf-nav-text">AI 中心</span></a></li>
+				</ul>
+				<div class="gf-side-label">数据管理</div>
+				<ul class="layui-nav layui-nav-tree">
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="data-center.html" title="数据中心"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3h18v18H3zM3 9h18M3 15h18M10 9v12"/></svg><span class="gf-nav-text">数据中心</span></a></li>
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="datasources.html" title="数据源管理"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg><span class="gf-nav-text">数据源管理</span></a></li>
+				</ul>
+				<div class="gf-side-label">运行监控</div>
+				<ul class="layui-nav layui-nav-tree">
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="history.html?view=results&amp;v=3" title="运行记录"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span class="gf-nav-text">运行记录</span></a></li>
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="alerts.html" title="告警中心"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="gf-nav-text">告警中心</span></a></li>
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="selector-health.html" title="选择器健康检查"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg><span class="gf-nav-text">选择器健康</span></a></li>
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="mobile.html" title="移动监控"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg><span class="gf-nav-text">移动监控</span></a></li>
+					<li data-admin hidden class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="monitor.html" title="系统监控"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span class="gf-nav-text">系统监控</span></a></li>
+				</ul>
+				<div class="gf-side-label">系统管理</div>
+				<ul class="layui-nav layui-nav-tree">
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="credentials.html" title="登录态与限速"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="gf-nav-text">登录态与限速</span></a></li>
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="trash.html" title="回收站"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7"/></svg><span class="gf-nav-text">回收站</span></a></li>
+					<li data-admin hidden class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="users.html" title="用户管理"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span class="gf-nav-text">用户管理</span></a></li>
+					<li data-admin hidden class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="audit.html" title="审计日志"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M9 12h6M9 16h6"/></svg><span class="gf-nav-text">审计日志</span></a></li>
+					<li class="layui-nav-item layui-nav-itemed"><a role="button" tabindex="0" data-link="platform.html" title="平台中心"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><span class="gf-nav-text">平台中心</span></a></li>
+				</ul>
+			</div>
+		</div>
+		<div class="layui-body">
+			<div class="layui-tab" lay-filter="admin-tab" lay-allowClose="true">
+		    	<ul class="layui-tab-title admin-unselect" unselectable="on" lay-allowClose="false">
+					<li class="layui-this layui-tab-hidden-close" lay-id="dashboard.html">仪表盘</li>
+		    	</ul>
+		    	<div class="layui-tab-content">
+		    		<div class="layui-tab-item layui-show">
+						<iframe allow="fullscreen" allowfullscreen title="仪表盘" src="dashboard.html?v=6" width="100%" height="100%" scrolling="yes" frameborder="0"></iframe>
+		    		</div>
+		    	</div>
+		    </div>
+		</div>
+		<dialog class="gf-find" id="gf-find" aria-label="搜索菜单">
+			<div class="gf-find-head">
+				<input class="layui-input" type="search" placeholder="输入页面名称" aria-label="搜索页面" autocomplete="off">
+				<button type="button" aria-label="关闭搜索">取消</button>
+			</div>
+			<div class="gf-find-list"></div>
+		</dialog>
+	</body>
+</html>

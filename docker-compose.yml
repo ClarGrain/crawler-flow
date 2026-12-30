@@ -1,0 +1,70 @@
+# web-crawler-flow 一键部署：应用 + MySQL 8
+# 用法：docker compose up -d --build，然后访问 http://localhost:8088
+# 可在同目录 .env 中覆盖 DB_PASSWORD / DB_USERNAME / APP_PORT 等变量。
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: web-crawler-flow:latest
+    container_name: web-crawler-flow-app
+    restart: unless-stopped
+    ports:
+      - "${APP_BIND_HOST:-127.0.0.1}:${APP_PORT:-8088}:8088"
+    environment:
+      # 容器内通过服务名 mysql 访问数据库
+      DB_URL: "jdbc:mysql://mysql:3306/crawlerflow?useSSL=false&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai"
+      DB_USERNAME: "${DB_USERNAME:-root}"
+      DB_PASSWORD: "${DB_PASSWORD:-crawlerflow}"
+      JAVA_OPTS: "${JAVA_OPTS:--Xms256m -Xmx512m}"
+      GF_PRODUCTION: "${GF_PRODUCTION:-false}"
+      GF_ADMIN_USERNAME: "${GF_ADMIN_USERNAME:-admin}"
+      GF_ADMIN_PASSWORD: "${GF_ADMIN_PASSWORD:-admin123}"
+      GF_EXPORT_SECRET: "${GF_EXPORT_SECRET:-web-crawler-flow-change-me}"
+      GF_CREDENTIAL_KEY: "${GF_CREDENTIAL_KEY:-}"
+      GF_CREDENTIAL_KEY_PREVIOUS: "${GF_CREDENTIAL_KEY_PREVIOUS:-}"
+      GF_COOKIE_SECURE: "${GF_COOKIE_SECURE:-${GF_PRODUCTION:-false}}"
+    volumes:
+      - app-artifacts:/app/artifacts
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8088/"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+
+  mysql:
+    image: mysql:8.0
+    container_name: web-crawler-flow-mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_DATABASE: crawlerflow
+      MYSQL_ROOT_PASSWORD: "${DB_PASSWORD:-crawlerflow}"
+      TZ: Asia/Shanghai
+    ports:
+      # 本地调试仅通过回环地址连接，数据库不默认暴露至其他主机。
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      # 数据卷：流程与数据源配置持久化
+      - mysql-data:/var/lib/mysql
+      # 首次启动（数据卷为空）时自动执行初始化脚本，含示例流程；
+      # 已有数据卷时不会重复执行，如需重置请先 docker compose down -v
+      - ./db/crawlerflow.sql:/docker-entrypoint-initdb.d/01-crawlerflow.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+
+volumes:
+  mysql-data:
+    name: web-crawler-flow-mysql-data
+  app-artifacts:
+    name: web-crawler-flow-app-artifacts

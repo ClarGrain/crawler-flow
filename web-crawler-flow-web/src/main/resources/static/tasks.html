@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任务中心 · CrawlerFlow</title>
+<link rel="icon" type="image/svg+xml" href="resources/orbit.svg">
+<link rel="stylesheet" href="js/layui/css/layui.css">
+<link rel="stylesheet" href="css/layui-blue.css?v=5">
+<link rel="stylesheet" href="css/modern.css?v=5">
+<script defer src="js/tasks.js?v=11">
+</script>
+<link rel="stylesheet" href="css/workspace.css?v=1">
+<script defer src="js/execution-finish.js?v=2"></script>
+<link rel="stylesheet" href="css/execution-finish.css?v=1">
+<script defer src="js/access.js?v=2"></script>
+</head>
+<body>
+<main class="gf-page">
+<div class="gf-page-head">
+<div>
+<h1 class="gf-page-title">任务中心</h1>
+<p class="gf-page-sub">查看真实排队、当前节点与输出数量。执行总量未知时不显示百分比。</p>
+</div>
+<button id="refresh" class="layui-btn">刷新</button>
+</div>
+<div class="gf-stat-row">
+<div class="gf-card">
+<small>全部正式入口占用并发</small>
+<h2 id="active">—</h2>
+</div>
+<div class="gf-card">
+<small>全部正式入口排队</small>
+<h2 id="queued">—</h2>
+</div>
+<div class="gf-card">
+<small>最大并发</small>
+<h2 id="concurrency">—</h2>
+</div>
+<div class="gf-card">
+<small>队列容量</small>
+<h2 id="capacity">—</h2>
+</div>
+</div>
+<p id="scheduler" class="gf-page-sub">
+</p>
+<p id="queue-policy" class="gf-page-sub"></p>
+<p id="error" role="alert">
+</p>
+<div class="gf-card gf-table-wrap">
+<table class="layui-table">
+<thead>
+<tr>
+<th>流程</th>
+<th>状态／执行入口</th>
+<th>当前节点</th>
+<th>已完成节点</th>
+<th>输出行数</th>
+<th>等待/执行时间</th>
+<th>操作</th>
+</tr>
+</thead>
+<tbody id="tasks">
+</tbody>
+</table>
+</div>
+<p class="gf-page-sub">每 3 秒同步。等待任务持久化，重启后恢复；已开始但中断的任务不会自动重复执行，过期租约后标记失败并保留核对提示。同一流程相同参数重复提交返回已有任务。手动、定时、REST、参数运行与续跑共享并发准入；编辑器独立测试不占用正式队列。长任务每 5 秒保存已产生的结果前缀，节点与增量明细最多预览前 100 行。超时由 crawler.execution.task-timeout-ms 配置，0 表示关闭。</p>
+<a href="history.html">查看历史运行记录 →</a>
+</main>
+</body>
+</html>

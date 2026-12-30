@@ -1,0 +1,24 @@
+<div class="layui-tab layui-tab-fixed layui-tab-brief">
+<ul class="layui-tab-title">
+<li class="layui-this">配置</li>
+</ul>
+<div class="layui-tab-content">
+<div class="layui-tab-item layui-show">
+<form class="layui-form editor-form-node">
+<div class="layui-form-item">
+<label class="layui-form-label">节点名称</label>
+<div class="layui-input-block">
+<input name="value" class="layui-input" value="{{=d.value}}">
+</div>
+</div>
+<div class="layui-form-item">
+<label class="layui-form-label">等待毫秒</label>
+<div class="layui-input-block">
+<input class="layui-input" name="delay-ms" placeholder="0–60000" value="{{=d.data.object['delay-ms'] || '1000'}}">
+</div>
+</div>
+<p class="gf-field-hint">固定等待，最多 60 秒。可暂停或取消，不进行网络请求。</p>
+</form>
+</div>
+</div>
+</div>

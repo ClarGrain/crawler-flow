@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>调度日历 · CrawlerFlow</title>
+  <link rel="icon" type="image/svg+xml" href="resources/orbit.svg">
+  <link rel="stylesheet" href="js/layui/css/layui.css">
+  <link rel="stylesheet" href="css/modern.css?v=5">
+  <link rel="stylesheet" href="css/workspace.css?v=1">
+  <script defer src="js/workspace.js?v=11"></script>
+</head>
+<body data-workspace="calendar">
+<main class="gf-page">
+  <div class="gf-page-head">
+    <div><h1 class="gf-page-title">调度日历</h1><div class="gf-page-sub">按调度器时区预览一周的触发计划。实际执行取决于全局开关和流程启用状态。</div></div>
+    <button class="ws-btn" id="reload" type="button">刷新</button>
+  </div>
+  <div class="ws-filter"><button class="ws-btn" id="prev">上一周</button><input id="date" type="date" aria-label="起始日期"><button class="ws-btn" id="next">下一周</button><button class="ws-btn" id="today">今天起</button></div>
+  <p role="status" id="ws-status" class="ws-error"></p>
+  <section class="ws-metrics" id="metrics"></section>
+  <section class="gf-card ws-panel" id="panel"><div class="ws-empty">正在读取…</div></section>
+</main>
+</body>
+</html>

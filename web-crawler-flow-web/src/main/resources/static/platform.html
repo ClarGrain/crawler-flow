@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>平台中心</title>
+	<link rel="icon" type="image/svg+xml" href="resources/orbit.svg">
+	<link rel="stylesheet" href="js/layui/css/layui.css" />
+	<link rel="stylesheet" href="css/layui-blue.css?v=5" />
+	<link rel="stylesheet" href="css/modern.css?v=5" />
+	<script type="text/javascript" src="js/layui/layui.all.js"></script>
+	<style>
+		.gf-plat-section{margin-bottom:20px}
+		.gf-plat-section .gf-section-head{border-bottom:1px solid var(--gf-border-soft)}
+		.gf-plat-body{padding:6px 8px 14px}
+		.gf-plat-form{border-top:1px dashed var(--gf-border-soft)}
+		.gf-plat-mono{font-family:var(--gf-mono);font-size:12.5px;word-break:break-all;white-space:normal}
+		.gf-plat-result{margin:14px 20px 6px;display:none}
+		.gf-score-wrap{display:flex;gap:26px;align-items:center;flex-wrap:wrap;padding:20px}
+		.gf-score-num{font:700 52px/1 var(--gf-display);letter-spacing:-.03em;
+			background:linear-gradient(100deg,var(--gf-ink) 25%,var(--gf-accent));
+			-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--gf-ink)}
+		.gf-score-grade{font-size:15px;font-weight:650;color:var(--gf-accent-hover)}
+		[data-system-admin][hidden]{display:none!important}
+.gf-score-tips{margin:6px 0 0;padding-left:18px;color:var(--gf-ink-2);font-size:13px;line-height:1.8}
+		@media(max-width:640px){.gf-score-num{font-size:40px}.gf-plat-result{margin-inline:12px}}
+	</style>
+<style>
+.gf-plat-section{border-color:var(--gf-border)}
+.gf-plat-section .gf-section-head{padding:20px 23px 17px}
+.gf-plat-section .gf-section-title{display:flex;align-items:center;gap:9px}
+.gf-plat-section .gf-section-title::before{content:"";height:6px;width:6px;border:1px solid var(--gf-accent);border-radius:50%;box-shadow:0 0 10px color-mix(in srgb,var(--gf-accent) 20%,transparent)}
+.gf-plat-form{border-top:1px solid var(--gf-border);background:color-mix(in srgb,var(--gf-panel) 35%,var(--gf-card));padding:18px 22px}
+.gf-plat-mono{color:var(--gf-muted);font-size:12px}
+.gf-plat-result{background:var(--gf-bg);border:1px solid var(--gf-border);border-radius:9px;padding:15px;line-height:1.8}
+.gf-score-num{font-family:var(--gf-mono);font-weight:500;font-size:48px;background:none;-webkit-text-fill-color:var(--gf-accent);color:var(--gf-accent)}
+.gf-score-wrap{padding:23px 22px}
+.gf-score-grade{color:var(--gf-success);font-size:14px}
+[data-system-admin][hidden]{display:none!important}
+.gf-score-tips{font-size:13px;line-height:1.9;color:var(--gf-ink-2)}
+.gf-plat-section .gf-inline-form :is(input,select){background:var(--gf-bg)}
+@media(max-width:640px){.gf-plat-section .gf-section-head{padding:17px 15px}.gf-plat-form{padding:17px 14px}.gf-plat-form .layui-btn{width:100%}.gf-score-wrap{padding:18px 15px}.gf-plat-result{margin-inline:10px;padding:12px}}
+</style>
+</head>
+<body class="gf-module gf-module-platform">
+<div class="gf-page">
+	<div class="gf-page-head">
+		<div><div class="gf-page-title">平台中心</div>
+		<div class="gf-page-sub">租户隔离、分布式执行节点、移动推送、数据血缘与执行质量评分，一处管理。</div></div>
+		<div class="gf-head-actions">
+			<a class="layui-btn" href="/platform/audit/export.csv" hidden data-system-admin>导出审计 CSV</a>
+			<button class="layui-btn layui-btn-normal" id="gf-refresh" type="button">刷新全部</button>
+		</div>
+	</div>
+
+	<div class="gf-stat-row">
+		<div class="gf-stat"><div class="gf-stat-label">租户</div><div class="gf-stat-value" id="stat-tenants">—</div><div class="gf-stat-hint">已开通的租户空间</div></div>
+		<div class="gf-stat"><div class="gf-stat-label">执行节点</div><div class="gf-stat-value" id="stat-workers">—</div><div class="gf-stat-hint" id="stat-workers-hint">分布式 Worker</div></div>
+		<div class="gf-stat"><div class="gf-stat-label">推送设备</div><div class="gf-stat-value" id="stat-devices">—</div><div class="gf-stat-hint">已注册的移动设备</div></div>
+		<div class="gf-stat"><div class="gf-stat-label">审计日志</div><div class="gf-stat-value" style="font-size:19px;padding-top:6px"><a href="/platform/audit/export.csv" hidden data-system-admin style="color:var(--gf-accent)">导出 CSV ↓</a></div><div class="gf-stat-hint">/platform/audit/export.csv</div></div>
+	</div>
+
+	<!-- 租户管理 -->
+	<div class="gf-card gf-plat-section">
+		<div class="gf-section-head">
+			<div><div class="gf-section-title">租户管理</div><div class="gf-section-sub">多租户隔离：每个租户独立的流程、数据源与运行记录</div></div>
+		</div>
+		<div class="gf-table-wrap"><table class="gf-table">
+			<thead><tr><th>租户编码</th><th>租户名称</th><th>状态</th><th>月配额</th><th>创建时间</th></tr></thead>
+			<tbody id="tenants-body"><tr><td colspan="5"><div class="gf-skeleton gf-skeleton-row"></div></td></tr></tbody>
+		</table></div>
+		<form class="gf-inline-form gf-plat-form" id="tenant-form" hidden data-system-admin>
+			<input id="tenant-code" class="layui-input" placeholder="租户编码 code，如 team-a" autocomplete="off">
+			<input id="tenant-name" class="layui-input gf-grow" placeholder="租户名称 name，如 A 团队" autocomplete="off">
+			<button class="layui-btn layui-btn-normal" type="submit">新建租户</button>
+		</form>
+	</div>
+
+	<!-- 费用 / 用量 -->
+	<div class="gf-card gf-plat-section">
+		<div class="gf-section-head">
+			<div><div class="gf-section-title">费用 / 用量</div><div class="gf-section-sub">按租户按月统计执行、AI 调用、推送与队列派发；估算费用 = 执行×¥0.01 + AI×¥0.05 + 推送×¥0.001</div></div>
+		</div>
+		<div class="gf-table-wrap"><table class="gf-table">
+			<thead><tr><th>租户</th><th>月份</th><th>执行</th><th>AI 调用</th><th>推送</th><th>队列派发</th><th>估算费用</th></tr></thead>
+			<tbody id="usage-body"><tr><td colspan="7"><div class="gf-skeleton gf-skeleton-row"></div></td></tr></tbody>
+		</table></div>
+		<form class="gf-inline-form gf-plat-form" id="usage-form">
+			<input id="usage-month" class="layui-input" type="month" aria-label="用量月份">
+			<button class="layui-btn" type="submit">查询用量</button>
+		</form>
+		<form class="gf-inline-form gf-plat-form" id="quota-form" hidden data-system-admin>
+			<input id="quota-code" class="layui-input" placeholder="租户编码 code" autocomplete="off">
+			<input id="quota-amount" class="layui-input gf-grow" placeholder="月度费用配额（元，0 = 不限）" inputmode="decimal" autocomplete="off">
+			<button class="layui-btn layui-btn-normal" type="submit">设置配额</button>
+		</form>
+	</div>
+
+	<!-- 分布式节点 -->
+	<div class="gf-card gf-plat-section">
+		<div class="gf-section-head">
+			<div><div class="gf-section-title">分布式节点</div><div class="gf-section-sub">Worker 登记、负载与心跳仅供观察；实际任务提交到统一执行队列，不指定登记的远程节点</div></div>
+		</div>
+		<div class="gf-table-wrap"><table class="gf-table">
+			<thead><tr><th>节点</th><th>地址</th><th>状态</th><th>负载</th><th>最近心跳</th></tr></thead>
+			<tbody id="workers-body"><tr><td colspan="5"><div class="gf-skeleton gf-skeleton-row"></div></td></tr></tbody>
+		</table></div>
+		<form class="gf-inline-form gf-plat-form" id="worker-form">
+			<input id="worker-name" class="layui-input" placeholder="节点名称 name" autocomplete="off">
+			<input id="worker-host" class="layui-input" placeholder="主机 host / IP" autocomplete="off">
+			<input id="worker-port" class="layui-input" placeholder="端口 port" inputmode="numeric" autocomplete="off" style="flex:0 1 120px">
+			<input id="worker-capacity" class="layui-input" placeholder="并发容量 capacity" inputmode="numeric" autocomplete="off" style="flex:0 1 150px">
+			<button class="layui-btn" type="submit">注册节点</button>
+		</form>
+		<form class="gf-inline-form gf-plat-form" id="dispatch-form">
+			<input id="dispatch-flow-id" class="layui-input gf-grow" placeholder="要执行的流程 flowId" autocomplete="off">
+			<button class="layui-btn layui-btn-normal" type="submit">提交执行队列</button>
+		</form>
+		<div class="gf-result-box gf-plat-result" id="dispatch-result"></div>
+	</div>
+
+	<!-- 移动推送 -->
+	<div class="gf-card gf-plat-section">
+		<div class="gf-section-head">
+			<div><div class="gf-section-title">移动推送</div><div class="gf-section-sub">注册移动设备接收运行完成 / 告警推送，可发送一条测试推送验证通道</div></div>
+			<button class="layui-btn layui-btn-normal" id="push-test" type="button">发送测试推送</button>
+		</div>
+		<div class="gf-table-wrap"><table class="gf-table">
+			<thead><tr><th>平台</th><th>设备标识 endpoint</th><th>加签</th><th>状态</th><th>注册时间</th></tr></thead>
+			<tbody id="devices-body"><tr><td colspan="5"><div class="gf-skeleton gf-skeleton-row"></div></td></tr></tbody>
+		</table></div>
+		<form class="gf-inline-form gf-plat-form" id="device-form">
+			<select id="device-platform" class="layui-select" style="flex:0 1 170px">
+				<option value="wecom">企业微信机器人</option>
+				<option value="dingtalk">钉钉机器人</option>
+				<option value="webhook">通用 Webhook</option>
+				<option value="android">Android</option>
+				<option value="ios">iOS</option>
+				<option value="web">Web</option>
+			</select>
+			<input id="device-endpoint" class="layui-input gf-grow" placeholder="机器人 Webhook 地址 / 设备 endpoint" autocomplete="off">
+			<input id="device-secret" class="layui-input" type="password" placeholder="钉钉加签密钥（选填）" autocomplete="off">
+			<button class="layui-btn" type="submit">注册设备</button>
+		</form>
+		<div class="gf-inline-form gf-plat-form" id="push-test-form">
+			<input id="push-title" class="layui-input" placeholder="测试推送标题（可选）" autocomplete="off">
+			<input id="push-content" class="layui-input gf-grow" placeholder="测试推送内容（可选）" autocomplete="off">
+		</div>
+	</div>
+
+	<!-- 数据血缘 -->
+	<div class="gf-card gf-plat-section">
+		<div class="gf-section-head">
+			<div><div class="gf-section-title">数据血缘</div><div class="gf-section-sub">按流程查询数据来源、节点流转与字段去向，可导出 CSV 留档</div></div>
+			<a class="layui-btn" id="lineage-export" href="/platform/lineage/export.csv">导出血缘 CSV</a>
+		</div>
+		<form class="gf-inline-form" id="lineage-form">
+			<input id="lineage-flow-id" class="layui-input gf-grow" placeholder="流程 flowId" autocomplete="off">
+			<button class="layui-btn layui-btn-normal" type="submit">查询血缘</button>
+		</form>
+		<div class="gf-plat-body" id="lineage-body">
+			<div class="gf-empty gf-empty-sm"><h3>尚未查询</h3><p>输入 flowId 后查询该流程的数据血缘。</p></div>
+		</div>
+	</div>
+
+	<!-- 质量评分 -->
+	<div class="gf-card gf-plat-section">
+		<div class="gf-section-head">
+			<div><div class="gf-section-title">质量评分</div><div class="gf-section-sub">按执行记录评估数据完整性、空值率与异常情况，给出等级与改进建议</div></div>
+		</div>
+		<form class="gf-inline-form" id="quality-form">
+			<input id="quality-execution-id" class="layui-input gf-grow" placeholder="执行记录 executionId" autocomplete="off">
+			<button class="layui-btn layui-btn-normal" type="submit">查看评分</button>
+		</form>
+		<div class="gf-plat-body" id="quality-body">
+			<div class="gf-empty gf-empty-sm"><h3>尚未查询</h3><p>输入 executionId 后查看本次执行的质量评分。</p></div>
+		</div>
+	</div>
+</div>
+
+<script>
+(function () {
+	'use strict';
+
+	function esc(v) {
+		return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
+			return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+		}).replace(/'/g, '&#39;');
+	}
+	/* 兼容 JsonBean{code,data,message} 与直接数组 / 对象两种响应 */
+	function unwrap(resp) {
+		if (resp == null) return null;
+		if (Array.isArray(resp)) return resp;
+		if (typeof resp === 'object') {
+			if (resp.code != null && resp.code !== 1 && resp.code !== 0) {
+				throw new Error(resp.message || resp.msg || ('接口返回 code=' + resp.code));
+			}
+			if (resp.success === false) throw new Error(resp.message || resp.msg || '请求失败');
+			if ('data' in resp) return resp.data;
+		}
+		return resp;
+	}
+	function toList(data) {
+		if (Array.isArray(data)) return data;
+		if (data && typeof data === 'object') {
+			var keys = ['list', 'rows', 'records', 'items', 'content', 'tenants', 'workers', 'devices', 'nodes'];
+			for (var i = 0; i < keys.length; i++) {
+				if (Array.isArray(data[keys[i]])) return data[keys[i]];
+			}
+		}
+		return [];
+	}
+	function pick(obj, keys) {
+		for (var i = 0; i < keys.length; i++) {
+			if (obj && obj[keys[i]] != null && obj[keys[i]] !== '') return obj[keys[i]];
+		}
+		return null;
+	}
+	function request(url, options) {
+		return fetch(url, options).then(function (r) {
+			return r.text().then(function (text) {
+				var body = null;
+				if (text) { try { body = JSON.parse(text); } catch (e) { body = text; } }
+				if (!r.ok) {
+					throw new Error((body && (body.message || body.msg)) || ('HTTP ' + r.status));
+				}
+				return unwrap(body);
+			});
+		});
+	}
+	function postJson(url, payload) {
+		return request(url, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(payload || {})
+		});
+	}
+	function fmtTime(v) {
+		if (v == null || v === '') return '—';
+		var d = new Date(v);
+		return isNaN(d.getTime()) ? esc(v) : esc(d.toLocaleString('zh-CN', { hour12: false }));
+	}
+	function emptyRow(colspan, title, hint) {
+		return '<tr><td colspan="' + colspan + '"><div class="gf-empty gf-empty-sm"><h3>'
+			+ esc(title) + '</h3><p>' + esc(hint) + '</p></div></td></tr>';
+	}
+	function statusBadge(raw) {
+		var s = String(raw == null ? '' : raw).toLowerCase();
+		if (['online', 'up', 'running', 'active', 'enabled', '1', 'true', 'healthy', 'idle', 'busy'].indexOf(s) >= 0) {
+			var label = { online: '在线', up: '在线', running: '运行中', active: '启用', enabled: '启用',
+				healthy: '健康', idle: '空闲', busy: '忙碌' }[s] || '启用';
+			return '<span class="gf-badge gf-badge-success">' + label + '</span>';
+		}
+		if (['offline', 'down', 'disabled', '0', 'false', 'dead', 'error', 'failed'].indexOf(s) >= 0) {
+			var label2 = { offline: '离线', down: '离线', disabled: '禁用', dead: '已下线',
+				error: '异常', failed: '异常' }[s] || '禁用';
+			return '<span class="gf-badge gf-badge-failed">' + label2 + '</span>';
+		}
+		if (s === '') return '<span class="gf-badge gf-badge-muted">未知</span>';
+		return '<span class="gf-badge gf-badge-muted">' + esc(raw) + '</span>';
+	}
+	function setStat(id, value) { document.getElementById(id).textContent = value; }
+
+	fetch('/auth/me').then(function (r) { return r.json(); }).then(function (u) {
+		if (u.authEnabled === false || (u.role === 'admin' && u.tenantId === 'default'))
+			document.querySelectorAll('[data-system-admin]').forEach(function (el) { el.hidden = false; });
+		if (u.authEnabled !== false && u.role !== 'admin' &&
+			(!u.permissions || !u.permissions.includes('run') || !u.permissions.includes('platform'))) {
+			var submit = document.querySelector('#dispatch-form button');
+			submit.disabled = true; submit.title = '需要平台和运行权限';
+		}
+	}).catch(function () { /* 权限未确认时不展示全局管理操作 */ });
+
+	/* ---------- 租户 ---------- */
+	function loadTenants() {
+		var tb = document.getElementById('tenants-body');
+		request('/platform/tenants').then(function (data) {
+			var rows = toList(data);
+			setStat('stat-tenants', rows.length);
+			tb.innerHTML = rows.length ? rows.map(function (t) {
+				var code = pick(t, ['code', 'tenantCode', 'tenantId', 'id']);
+				var name = pick(t, ['name', 'tenantName', 'title']);
+				var status = pick(t, ['status', 'enabled', 'state']);
+				var quota = pick(t, ['monthlyQuotaCny', 'monthly_quota_cny']);
+				var created = pick(t, ['createDate', 'createdAt', 'createTime', 'createdate']);
+				return '<tr><td class="gf-cell-strong">' + esc(code == null ? '—' : code) + '</td>'
+					+ '<td>' + esc(name == null ? '—' : name) + '</td>'
+					+ '<td>' + statusBadge(status == null ? 'active' : status) + '</td>'
+					+ '<td>' + (quota == null || Number(quota) <= 0 ? '不限' : '¥' + Number(quota).toFixed(2)) + '</td>'
+					+ '<td>' + fmtTime(created) + '</td></tr>';
+			}).join('') : emptyRow(5, '暂无租户', '在下方填写编码与名称，新建第一个租户。');
+		}).catch(function (e) {
+			setStat('stat-tenants', '—');
+			tb.innerHTML = emptyRow(5, '加载失败', e.message + '（/platform/tenants 暂不可用时会出现此提示）');
+		});
+	}
+	document.getElementById('tenant-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+		var code = document.getElementById('tenant-code').value.trim();
+		var name = document.getElementById('tenant-name').value.trim();
+		if (!code || !name) { layui.layer.msg('请填写租户编码与名称'); return; }
+		postJson('/platform/tenants', { code: code, name: name }).then(function () {
+			layui.layer.msg('租户「' + name + '」已创建');
+			document.getElementById('tenant-form').reset();
+			loadTenants();
+		}).catch(function (err) { layui.layer.msg('创建失败：' + err.message); });
+	});
+
+	/* ---------- 费用 / 用量 ---------- */
+	function loadUsage() {
+		var tb = document.getElementById('usage-body');
+		var month = document.getElementById('usage-month').value;
+		request('/platform/usage' + (month ? '?month=' + encodeURIComponent(month) : ''))
+			.then(function (data) {
+				var rows = toList(data);
+				tb.innerHTML = rows.length ? rows.map(function (u) {
+					var cost = pick(u, ['estimatedCostCny']);
+					return '<tr><td class="gf-cell-strong">' + esc(pick(u, ['tenantId']) || '—') + '</td>'
+						+ '<td>' + esc(pick(u, ['month']) || '—') + '</td>'
+						+ '<td>' + esc(pick(u, ['executions']) == null ? 0 : u.executions) + '</td>'
+						+ '<td>' + esc(pick(u, ['aiCalls']) == null ? 0 : u.aiCalls) + '</td>'
+						+ '<td>' + esc(pick(u, ['pushCount']) == null ? 0 : u.pushCount) + '</td>'
+						+ '<td>' + esc(pick(u, ['workerDispatches']) == null ? 0 : u.workerDispatches) + '</td>'
+						+ '<td class="gf-cell-strong">¥' + Number(cost || 0).toFixed(3) + '</td></tr>';
+				}).join('') : emptyRow(7, '暂无用量', '该月尚无执行、AI 调用、推送或派发记录。');
+			}).catch(function (e) {
+				tb.innerHTML = emptyRow(7, '加载失败', e.message + '（/platform/usage 暂不可用时会出现此提示）');
+			});
+	}
+	document.getElementById('usage-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+		loadUsage();
+	});
+	document.getElementById('quota-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+		var code = document.getElementById('quota-code').value.trim();
+		var amount = document.getElementById('quota-amount').value.trim();
+		if (!code || amount === '' || isNaN(Number(amount)) || Number(amount) < 0) {
+			layui.layer.msg('请填写租户编码与配额金额（0 = 不限）'); return;
+		}
+		postJson('/platform/tenants/quota', { code: code, monthlyQuotaCny: Number(amount) })
+			.then(function () {
+				layui.layer.msg('租户「' + code + '」月配额已设置');
+				document.getElementById('quota-form').reset();
+				loadTenants();
+			}).catch(function (err) { layui.layer.msg('设置失败：' + err.message); });
+	});
+
+	/* ---------- 分布式节点 ---------- */
+	function loadWorkers() {
+		var tb = document.getElementById('workers-body');
+		request('/platform/workers').then(function (data) {
+			var rows = toList(data);
+			var online = rows.filter(function (w) {
+				var s = String(pick(w, ['status', 'state', 'online']) || '').toLowerCase();
+				return ['online', 'up', 'running', 'idle', 'busy', 'healthy', 'true', '1'].indexOf(s) >= 0;
+			}).length;
+			setStat('stat-workers', rows.length);
+			document.getElementById('stat-workers-hint').textContent =
+				rows.length ? ('在线 ' + online + ' / 共 ' + rows.length + ' 个节点') : '分布式 Worker';
+			tb.innerHTML = rows.length ? rows.map(function (w) {
+				var name = pick(w, ['name', 'workerName', 'nodeName', 'id', 'workerId']);
+				var host = pick(w, ['host', 'address', 'ip', 'endpoint', 'url']);
+				var port = pick(w, ['port']);
+				var status = pick(w, ['status', 'state', 'online']);
+				var load = pick(w, ['load', 'cpuLoad', 'currentLoad', 'runningTasks', 'running', 'taskCount']);
+				var capacity = pick(w, ['capacity', 'maxConcurrency', 'concurrency']);
+				var heartbeat = pick(w, ['lastHeartbeat', 'heartbeatTime', 'lastHeartbeatTime', 'heartbeat', 'updateDate']);
+				var loadText = load == null ? '—' : (capacity != null ? load + ' / ' + capacity : String(load));
+				return '<tr><td class="gf-cell-strong">' + esc(name == null ? '—' : name) + '</td>'
+					+ '<td class="gf-plat-mono">' + esc(host == null ? '—' : host + (port ? ':' + port : '')) + '</td>'
+					+ '<td>' + statusBadge(status) + '</td>'
+					+ '<td>' + esc(loadText) + '</td>'
+					+ '<td>' + fmtTime(heartbeat) + '</td></tr>';
+			}).join('') : emptyRow(5, '暂无节点', '在下方注册第一个 Worker 节点，或等待节点自动上报心跳。');
+		}).catch(function (e) {
+			setStat('stat-workers', '—');
+			tb.innerHTML = emptyRow(5, '加载失败', e.message + '（/platform/workers 暂不可用时会出现此提示）');
+		});
+	}
+	document.getElementById('worker-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+		var name = document.getElementById('worker-name').value.trim();
+		var host = document.getElementById('worker-host').value.trim();
+		var port = document.getElementById('worker-port').value.trim();
+		var capacity = document.getElementById('worker-capacity').value.trim();
+		if (!name && !host) { layui.layer.msg('请至少填写节点名称或主机'); return; }
+		var payload = { name: name, endpoint: host, capabilities: '' };
+		if (port) payload.port = Number(port);
+		if (capacity) payload.capacity = Number(capacity);
+		postJson('/platform/workers/register', payload).then(function () {
+			layui.layer.msg('节点已注册');
+			document.getElementById('worker-form').reset();
+			loadWorkers();
+		}).catch(function (err) { layui.layer.msg('注册失败：' + err.message); });
+	});
+	document.getElementById('dispatch-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+		var raw = document.getElementById('dispatch-flow-id').value.trim();
+		if (!raw) { layui.layer.msg('请填写要派发的 flowId'); return; }
+		var box = document.getElementById('dispatch-result');
+		var submit = document.querySelector('#dispatch-form button');
+		submit.disabled = true;
+		box.style.display = ''; box.textContent = '正在请求执行队列受理…';
+		postJson('/platform/workers/dispatch', { flowId: raw }).then(function (data) {
+			if (!data || !data.dispatched || !data.executionId) throw new Error('未确认执行受理，请查看任务中心');
+			layui.layer.msg(data.reused ? '已复用执行' : '执行队列已受理');
+			box.textContent = (data.message || '执行已受理') + ' · 执行编号：' + data.executionId
+				+ ' · 当前状态：' + (data.state || '未知');
+			if (!data.durableWaiting) box.append(document.createTextNode(' · 当前待执行参数未持久化，服务重启可能需要重跑'));
+			if (data.accountingWarning) box.append(document.createTextNode(' · ' + data.accountingWarning));
+			var link = document.createElement('a');
+			link.href = 'history.html?view=results#execution=' + encodeURIComponent(data.executionId);
+			link.textContent = ' 查看执行结果 ↗';
+			box.append(link);
+			var tasks = document.createElement('a'); tasks.href = 'tasks.html'; tasks.textContent = ' 任务中心 ↗'; box.append(tasks);
+			loadUsage();
+		}).catch(function (err) {
+			box.textContent = '执行未受理或状态未确认：' + err.message;
+		}).finally(function () { submit.disabled = false; });
+	});
+
+	/* ---------- 移动推送 ---------- */
+	function loadDevices() {
+		var tb = document.getElementById('devices-body');
+		request('/platform/push/devices').then(function (data) {
+			var rows = toList(data);
+			setStat('stat-devices', rows.length);
+			tb.innerHTML = rows.length ? rows.map(function (d) {
+				var platform = pick(d, ['platform', 'os', 'type']);
+				var endpoint = pick(d, ['endpoint', 'token', 'deviceToken', 'registrationId', 'id']);
+				var status = pick(d, ['status', 'enabled', 'state']);
+				var created = pick(d, ['createDate', 'createdAt', 'createTime', 'registerTime']);
+				return '<tr><td><span class="gf-badge gf-badge-accent">' + esc(platform == null ? '未知' : platform) + '</span></td>'
+					+ '<td class="gf-plat-mono">' + esc(endpoint == null ? '—' : endpoint) + '</td>'
+					+ '<td>' + (d.hasSecret
+						? '<span class="gf-badge gf-badge-success">已加签</span>'
+						: '<span class="gf-badge gf-badge-muted">—</span>') + '</td>'
+					+ '<td>' + statusBadge(status == null ? 'active' : status) + '</td>'
+					+ '<td>' + fmtTime(created) + '</td></tr>';
+			}).join('') : emptyRow(5, '暂无设备', '在下方选择平台并填写 endpoint，注册第一台设备。');
+		}).catch(function (e) {
+			setStat('stat-devices', '—');
+			tb.innerHTML = emptyRow(5, '加载失败', e.message + '（/platform/push/devices 暂不可用时会出现此提示）');
+		});
+	}
+	document.getElementById('device-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+		var platform = document.getElementById('device-platform').value;
+		var endpoint = document.getElementById('device-endpoint').value.trim();
+		var secret = document.getElementById('device-secret').value.trim();
+		if (!endpoint) { layui.layer.msg('请填写设备 endpoint'); return; }
+		var payload = { platform: platform, endpoint: endpoint };
+		if (secret) payload.secret = secret;
+		postJson('/platform/push/devices', payload).then(function () {
+			layui.layer.msg('设备已注册');
+			document.getElementById('device-form').reset();
+			loadDevices();
+		}).catch(function (err) { layui.layer.msg('注册失败：' + err.message); });
+	});
+	document.getElementById('push-test').addEventListener('click', function () {
+		var btn = this;
+		var payload = {
+			title: document.getElementById('push-title').value.trim() || 'CrawlerFlow 测试推送',
+			content: document.getElementById('push-content').value.trim() || '推送通道正常，这是一条测试消息。'
+		};
+		btn.disabled = true; btn.textContent = '发送中…';
+		postJson('/platform/push/test', payload).then(function (data) {
+			var extra = (data && typeof data === 'object')
+				? '（' + JSON.stringify(data) + '）' : '';
+			layui.layer.msg('已测试当前账户设备' + extra);
+		}).catch(function (err) {
+			layui.layer.msg('测试推送失败：' + err.message);
+		}).finally(function () {
+			btn.disabled = false; btn.textContent = '发送测试推送';
+		});
+	});
+
+	/* ---------- 通用动态表格（血缘等结构未知的数据） ---------- */
+	function cellText(v) {
+		if (v == null) return '—';
+		if (typeof v === 'object') return JSON.stringify(v);
+		return String(v);
+	}
+	function dynamicTable(rows) {
+		var cols = [];
+		rows.forEach(function (r) {
+			if (r && typeof r === 'object') {
+				Object.keys(r).forEach(function (k) { if (cols.indexOf(k) < 0) cols.push(k); });
+			}
+		});
+		cols = cols.slice(0, 8);
+		if (!cols.length) {
+			return '<div class="gf-result-box">' + esc(JSON.stringify(rows, null, 2)) + '</div>';
+		}
+		return '<div class="gf-table-wrap"><table class="gf-table"><thead><tr>'
+			+ cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('')
+			+ '</tr></thead><tbody>'
+			+ rows.map(function (r) {
+				return '<tr>' + cols.map(function (c) {
+					return '<td class="gf-plat-mono">' + esc(cellText(r ? r[c] : null)) + '</td>';
+				}).join('') + '</tr>';
+			}).join('')
+			+ '</tbody></table></div>';
+	}
+	function renderGeneric(container, data, emptyTitle) {
+		if (data == null || (Array.isArray(data) && !data.length)) {
+			container.innerHTML = '<div class="gf-empty gf-empty-sm"><h3>' + esc(emptyTitle)
+				+ '</h3><p>接口未返回数据。</p></div>';
+			return;
+		}
+		if (Array.isArray(data)) { container.innerHTML = dynamicTable(data); return; }
+		if (typeof data === 'object') {
+			var html = '';
+			['nodes', 'edges', 'records', 'list', 'rows', 'items', 'lineage', 'fields'].forEach(function (k) {
+				if (Array.isArray(data[k]) && data[k].length) {
+					html += '<div class="gf-section-title" style="font-size:14px;margin:14px 12px 8px">'
+						+ esc(k) + '（' + data[k].length + '）</div>' + dynamicTable(data[k]);
+				}
+			});
+			var scalars = Object.keys(data).filter(function (k) {
+				return data[k] == null || typeof data[k] !== 'object';
+			});
+			if (scalars.length) {
+				html += '<dl class="gf-kv" style="padding:16px 20px">' + scalars.map(function (k) {
+					return '<div><dt>' + esc(k) + '</dt><dd>' + esc(cellText(data[k])) + '</dd></div>';
+				}).join('') + '</dl>';
+			}
+			container.innerHTML = html || '<div class="gf-result-box">'
+				+ esc(JSON.stringify(data, null, 2)) + '</div>';
+			return;
+		}
+		container.innerHTML = '<div class="gf-result-box">' + esc(String(data)) + '</div>';
+	}
+
+	/* ---------- 数据血缘 ---------- */
+	var lineageInput = document.getElementById('lineage-flow-id');
+	function syncLineageExport() {
+		var v = lineageInput.value.trim();
+		document.getElementById('lineage-export').href = '/platform/lineage/export.csv'
+			+ (v ? '?flowId=' + encodeURIComponent(v) : '');
+	}
+	lineageInput.addEventListener('input', syncLineageExport);
+	document.getElementById('lineage-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+		var flowId = lineageInput.value.trim();
+		if (!flowId) { layui.layer.msg('请填写 flowId'); return; }
+		syncLineageExport();
+		var box = document.getElementById('lineage-body');
+		box.innerHTML = '<div class="gf-skeleton gf-skeleton-row"></div><div class="gf-skeleton gf-skeleton-row"></div>';
+		request('/platform/lineage?flowId=' + encodeURIComponent(flowId)).then(function (data) {
+			renderGeneric(box, data, '暂无血缘数据');
+		}).catch(function (err) {
+			box.innerHTML = '<div class="gf-empty gf-empty-sm"><h3>查询失败</h3><p>' + esc(err.message) + '</p></div>';
+		});
+	});
+
+	/* ---------- 质量评分 ---------- */
+	document.getElementById('quality-form').addEventListener('submit', function (e) {
+		e.preventDefault();
+		var executionId = document.getElementById('quality-execution-id').value.trim();
+		if (!executionId) { layui.layer.msg('请填写 executionId'); return; }
+		var box = document.getElementById('quality-body');
+		box.innerHTML = '<div class="gf-skeleton gf-skeleton-row"></div><div class="gf-skeleton gf-skeleton-row"></div>';
+		request('/platform/quality/' + encodeURIComponent(executionId)).then(function (data) {
+			if (data == null || typeof data !== 'object') {
+				renderGeneric(box, data, '暂无评分数据');
+				return;
+			}
+			var score = pick(data, ['score', 'qualityScore', 'totalScore', 'rating']);
+			var grade = pick(data, ['grade', 'level', 'rank', 'qualityLevel']);
+			var suggestions = pick(data, ['suggestions', 'suggestion', 'advice', 'tips', 'improvements']);
+			var tipList = Array.isArray(suggestions) ? suggestions
+				: (suggestions ? String(suggestions).split(/[\n;；]+/).filter(Boolean) : []);
+			var shown = ['score', 'qualityScore', 'totalScore', 'rating', 'grade', 'level', 'rank',
+				'qualityLevel', 'suggestions', 'suggestion', 'advice', 'tips', 'improvements'];
+			var metrics = Object.keys(data).filter(function (k) {
+				return shown.indexOf(k) < 0 && (data[k] == null || typeof data[k] !== 'object');
+			});
+			box.innerHTML = '<div class="gf-score-wrap">'
+				+ '<div><div class="gf-score-num">' + esc(score == null ? '—' : score) + '</div>'
+				+ '<div class="gf-section-sub">质量分数</div></div>'
+				+ '<div style="flex:1;min-width:min(100%,260px)">'
+				+ (grade ? '<div class="gf-score-grade">等级 ' + esc(grade) + '</div>' : '')
+				+ (tipList.length
+					? '<ul class="gf-score-tips">' + tipList.map(function (t) {
+						return '<li>' + esc(cellText(t)) + '</li>';
+					}).join('') + '</ul>'
+					: '<div class="gf-section-sub">暂无改进建议，本次执行质量良好。</div>')
+				+ '</div></div>'
+				+ (metrics.length ? '<dl class="gf-kv" style="padding:0 20px 18px">' + metrics.map(function (k) {
+					return '<div><dt>' + esc(k) + '</dt><dd>' + esc(cellText(data[k])) + '</dd></div>';
+				}).join('') + '</dl>' : '');
+		}).catch(function (err) {
+			box.innerHTML = '<div class="gf-empty gf-empty-sm"><h3>查询失败</h3><p>' + esc(err.message) + '</p></div>';
+		});
+	});
+
+	function loadAll() { loadTenants(); loadUsage(); loadWorkers(); loadDevices(); }
+	document.getElementById('gf-refresh').addEventListener('click', loadAll);
+	loadAll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+/* Layui 组件适配。页面主题变量由 modern.css 提供。 */
+.layui-nav .layui-this:after,.layui-nav-bar,.layui-nav-tree .layui-nav-itemed:after{display:none}
+.layui-layout-admin .layui-nav-tree .layui-nav-item{float:none}
+.layui-nav-tree .layui-this,.layui-nav-tree .layui-this>a,.layui-nav-tree .layui-this>a:hover{background:transparent}
+.layui-tab .layui-tab-title{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.layui-tab .layui-tab-title::-webkit-scrollbar{height:2px}
+.layui-tab .layui-tab-title .layui-tab-bar{display:none}
+.layui-tab-title .layui-tab-close{visibility:hidden}
+.layui-tab-title li:hover .layui-tab-close,.layui-tab-title .layui-this .layui-tab-close{visibility:visible}
+.layui-tab-title li.layui-tab-hidden-close .layui-tab-close{display:none}
+.layui-tab-title li:hover,.layui-tab-brief>.layui-tab-title .layui-this{color:var(--gf-accent)}
+.layui-form-select dl dd.layui-this,.layui-treeSelect .ztree li a.curSelectedNode{color:var(--gf-accent)}
+.layui-layout-admin iframe{background:var(--gf-bg)}
+body .layui-laydate,body .layui-laydate-list,body .layui-laydate-hint,body .layui-laydate-content td{background:var(--gf-card);color:var(--gf-ink-2);border-color:var(--gf-border)}
+body .layui-laydate .layui-laydate-header,body .layui-laydate .layui-laydate-footer{border-color:var(--gf-border);color:var(--gf-ink)}
+body .layui-laydate .layui-laydate-header i,body .layui-laydate .layui-laydate-content th,body .layui-laydate .laydate-footer-btns span{color:var(--gf-muted);border-color:var(--gf-border)}
+body .layui-laydate .layui-laydate-content td:hover,body .layui-laydate-list li:hover{background:var(--gf-hover);color:var(--gf-accent)}
+body .layui-laydate li.layui-this,body .layui-laydate td.layui-this{background:var(--gf-accent)!important;color:var(--gf-on-accent)!important}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 42">
+  <defs><linearGradient id="prism" x2="1" y2="1">
+    <stop stop-color="#ccffff"/><stop offset=".42" stop-color="#51e5dc"/><stop offset="1" stop-color="#4382ff"/>
+  </linearGradient></defs>
+  <path fill="url(#prism)" d="M20 1 37 11v5L20 6 3 16v-5zM3 19l17-10 17 10-6 3.5L20 16 9 22.5zM3 22l6 3.5v3L20 35l11-6.5v-3l6-3.5v10L20 42 3 32Z"/>
+  <path fill="#51e5dc" d="m20 20 7.5 4.4-7.5 4.4-7.5-4.4z"/>
+</svg>

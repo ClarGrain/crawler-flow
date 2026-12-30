@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>审计日志</title>
+<link rel="icon" type="image/svg+xml" href="resources/orbit.svg"><link rel="stylesheet" href="js/layui/css/layui.css" /><link rel="stylesheet" href="css/layui-blue.css?v=5" /><link rel="stylesheet" href="css/modern.css?v=5" />
+<script type="text/javascript" src="js/layui/layui.all.js"></script>
+<style>
+.gf-a-table th{background:var(--gf-bg)}
+.gf-a-table td{vertical-align:top}
+.gf-a-table td:nth-child(4),.gf-a-table td:nth-child(5){min-width:160px;max-width:340px;white-space:normal;overflow-wrap:anywhere;line-height:1.65}
+.gf-a-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:16px 12px 8px;font-size:12px;color:var(--gf-muted)}
+.gf-a-search{display:flex;align-items:center;flex-wrap:wrap;gap:10px;max-width:100%}
+.gf-a-search input{flex:1 1 200px;width:260px;min-width:0}
+@media(max-width:640px){.gf-a-search{width:100%}.gf-a-search input{width:100%}}
+</style><script defer src="js/responsive-table.js?v=3"></script>
+<style>
+.gf-a-table td:first-child{font-family:var(--gf-mono);font-size:11.5px;color:var(--gf-muted)}
+.gf-a-table td:nth-child(2){font-family:var(--gf-mono);font-size:12px;color:var(--gf-accent)}
+.gf-a-table td:nth-child(3) b{font-weight:550}
+.gf-a-table td:last-child{font-family:var(--gf-mono);font-size:12px;color:var(--gf-muted)}
+.gf-a-foot{border-top:1px solid var(--gf-border-soft);padding:16px 13px 10px}
+.gf-a-search input{background:var(--gf-bg)}
+.gf-a-search .layui-btn{flex:none}
+</style>
+<link rel="stylesheet" href="css/workspace.css?v=1">
+<link rel="stylesheet" href="css/operations.css?v=1">
+<script defer src="js/administration.js?v=1"></script>
+</head><body class="gf-module gf-module-audit">
+<div class="gf-page">
+  <div class="gf-page-head"><div><div class="gf-page-title">审计日志</div>
+  <div class="gf-page-sub">谁、何时、做了什么：登录、保存、删除、启停、回滚、用户管理等写操作（仅管理员可见）</div></div>
+  <div class="gf-a-search"><input id="kw" class="layui-input" placeholder="搜索用户 / 动作 / 对象">
+  <button class="layui-btn layui-btn-normal" onclick="page=1;load()" type="button">搜索</button></div></div>
+<section id="operations" data-page="audit">
+  <div class="op-toolbar"><button type="button" class="ws-btn" id="diff-open">配置变更对比</button><span id="op-msg" role="status"></span></div>
+  <div id="change-panel" class="gf-card op-card" hidden>
+    <div class="ws-filter"><input type="search" placeholder="用户、动作或编号" aria-label="查找配置变更" id="op-query"><button type="button" class="ws-btn" id="op-find">查找变更</button></div>
+    <p class="op-note">当前租户的流程、调度、角色和告警变更。敏感配置只记录变更摘要。</p>
+    <div id="op-diffs"></div>
+    <div class="op-foot"><span id="op-page" class="ws-meta"></span><button class="ws-btn" id="op-prev">上一页</button><button class="ws-btn" id="op-next">下一页</button></div>
+  </div>
+</section>
+  <div class="gf-card"><div class="gf-table-wrap"><table class="gf-table gf-a-table">
+    <thead><tr><th>时间</th><th>用户</th><th>动作</th><th>对象</th><th>详情</th><th>IP</th></tr></thead>
+    <tbody id="body"><tr><td colspan="6">加载中…</td></tr></tbody></table></div>
+    <div class="gf-a-foot"><span id="total"></span>
+    <span><a class="layui-btn layui-btn-sm" onclick="if(page>1){page--;load()}">上一页</a>
+    <a class="layui-btn layui-btn-sm" onclick="page++;load()">下一页</a></span></div>
+  </div>
+</div>
+<script>
+var page=1,size=20;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmtTime(v){if(!v)return'—';var d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString('zh-CN',{hour12:false})}
+function load(){
+  var kw=document.getElementById('kw').value.trim();
+  fetch('/auth/audit?page='+page+'&size='+size+(kw?'&keyword='+encodeURIComponent(kw):''))
+  .then(function(r){return r.json()}).then(function(d){
+    var tb=document.getElementById('body');
+    if(d.code){tb.innerHTML='<tr><td colspan="6"><div class="gf-empty">'+esc(d.message)+'</div></td></tr>';return;}
+    document.getElementById('total').textContent='共 '+d.total+' 条 · 第 '+page+' 页';
+    tb.innerHTML=d.rows.length?d.rows.map(function(a){
+      return '<tr><td>'+fmtTime((a.createDate||a.createdate))+'</td><td>'+esc(a.username||'—')+'</td><td><b>'+esc(a.action)+'</b></td>'
+      +'<td>'+esc(a.target||'—')+'</td><td>'+esc(a.detail||'—')+'</td><td>'+esc(a.ip||'—')+'</td></tr>';
+    }).join(''):'<tr><td colspan="6"><div class="gf-empty">暂无审计记录</div></td></tr>';
+  });
+}
+load();
+</script></body></html>

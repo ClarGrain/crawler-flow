@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用户管理</title>
+<link rel="icon" type="image/svg+xml" href="resources/orbit.svg"><link rel="stylesheet" href="js/layui/css/layui.css" /><link rel="stylesheet" href="css/layui-blue.css?v=5" /><link rel="stylesheet" href="css/modern.css?v=5" />
+<script type="text/javascript" src="js/layui/layui.all.js"></script>
+<style>
+.gf-u-table th{background:var(--gf-bg)}
+.gf-u-table td:first-child{min-width:80px;max-width:200px;white-space:normal;overflow-wrap:anywhere}
+.gf-u-table td:last-child{min-width:208px}
+.gf-u-table .layui-btn{padding:0 9px}
+.gf-u-table .layui-btn+.layui-btn{margin-left:3px}
+@media(max-width:940px){.gf-u-table td:nth-child(4),.gf-u-table td:nth-child(5){white-space:normal;min-width:98px}}
+.gf-u-create{margin-bottom:20px}
+.gf-u-form{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:20px}
+.gf-u-form input,.gf-u-form select{flex:1 1 180px;min-width:0}
+.gf-u-form select{font-family:var(--gf-font)}
+@media(max-width:640px){.gf-u-form{padding:16px}.gf-u-form .layui-btn{width:100%}}
+</style><script defer src="js/responsive-table.js?v=3"></script>
+<style>
+.gf-u-create{border-color:var(--gf-border)}
+.gf-u-form{background:var(--gf-card);padding:21px;gap:12px}
+.gf-u-form :is(input,select){background:var(--gf-bg);border-color:var(--gf-border)}
+.gf-u-table td:first-child b{color:var(--gf-accent);font-family:var(--gf-mono);font-size:13px}
+.gf-u-table td:nth-child(2){font-family:var(--gf-mono);font-size:12px}
+.gf-u-table td:last-child .layui-btn{background:var(--gf-panel);border-color:var(--gf-border);color:var(--gf-ink-2)}
+.gf-u-table td:last-child .layui-btn:hover{color:var(--gf-accent);border-color:var(--gf-accent)}
+@media(max-width:640px){.gf-u-form{padding:17px;gap:10px}.gf-u-form input,.gf-u-form select{flex-basis:100%}.gf-u-table td[data-label]{min-height:32px}}
+</style>
+<link rel="stylesheet" href="css/workspace.css?v=1">
+<link rel="stylesheet" href="css/operations.css?v=1">
+<script defer src="js/administration.js?v=2"></script>
+</head><body class="gf-module gf-module-users">
+<div class="gf-page">
+  <div class="gf-page-head"><div><div class="gf-page-title">用户管理</div>
+  <div class="gf-page-sub">admin 管理员 / editor 可编辑运行 / operator 可运行和启停 / viewer 只读（仅管理员可见）</div></div></div>
+<section id="operations" data-page="users">
+  <div class="op-toolbar"><button type="button" class="ws-btn" id="matrix-open">角色权限矩阵</button><span id="op-msg" role="status"></span></div>
+  <div class="gf-card op-card" id="role-panel" hidden>
+    <h2>当前租户的操作权限</h2>
+    <p class="op-note">管理员保留完整权限。灰色项超出对应角色的授权范围。导出控制系统下载操作，查看数据的权限不变。</p>
+    <div class="op-matrix" id="matrix"></div>
+    <div class="op-foot"><button type="button" class="ws-btn" id="matrix-reset">恢复默认值</button><button type="button" class="ws-btn primary" id="matrix-save">保存权限</button></div>
+  </div>
+</section>
+  <div class="gf-card gf-u-create"><div class="gf-u-form">
+    <input id="nu" class="layui-input" placeholder="新用户名"><input id="np" class="layui-input" type="password" placeholder="初始密码（≥6 位）">
+    <select id="nr" class="layui-select"><option value="viewer">viewer 只读</option><option value="operator">operator 运营</option><option value="editor">editor 编辑</option><option value="admin">admin 管理员</option></select>
+    <button class="layui-btn layui-btn-normal" onclick="createUser()" type="button">新建用户</button>
+  </div></div>
+  <div class="gf-card"><div class="gf-table-wrap"><table class="gf-table gf-u-table">
+    <thead><tr><th>用户</th><th>角色</th><th>状态</th><th>创建时间</th><th>最近登录</th><th>操作</th></tr></thead>
+    <tbody id="body"><tr><td colspan="6">加载中…</td></tr></tbody></table></div></div>
+</div>
+<script>
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmtTime(v){if(!v)return'—';var d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString('zh-CN',{hour12:false})}
+function post(url,body){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()})}
+function load(){
+  fetch('/auth/users').then(function(r){return r.json()}).then(function(rows){
+    var tb=document.getElementById('body');
+    if(rows.code){tb.innerHTML='<tr><td colspan="6"><div class="gf-empty">'+esc(rows.message)+'</div></td></tr>';return;}
+    tb.innerHTML=rows.map(function(u){
+      var en=String(u.enabled)==='1';
+      return '<tr><td><b>'+esc(u.username)+'</b></td><td>'+esc(u.role)+'</td>'
+      +'<td>'+(en?'<span class="gf-badge gf-badge-success">启用</span>':'<span class="gf-badge gf-badge-failed">禁用</span>')+'</td>'
+      +'<td>'+fmtTime((u.createDate||u.createdate))+'</td><td>'+fmtTime((u.lastLogin||u.lastlogin))+'</td><td>'
+      +'<button class="layui-btn layui-btn-sm" data-user="'+esc(u.username)+'" data-action="role">改角色</button> '
+      +'<button class="layui-btn layui-btn-sm" data-user="'+esc(u.username)+'" data-action="'+(en?'disable':'enable')+'">'+(en?'禁用':'启用')+'</button> '
+      +'<button class="layui-btn layui-btn-sm" data-user="'+esc(u.username)+'" data-action="password">重置密码</button></td></tr>';
+    }).join('');
+  });
+}
+document.getElementById('body').addEventListener('click',function(event){
+  var button=event.target.closest('button[data-action][data-user]');if(!button)return;
+  var u=button.dataset.user,action=button.dataset.action;
+  if(action==='role')setRole(u);
+  else if(action==='password')resetPw(u);
+  else if(action==='disable'||action==='enable')setEnabled(u,action==='enable');
+});
+function createUser(){
+  post('/auth/users',{username:document.getElementById('nu').value.trim(),password:document.getElementById('np').value,role:document.getElementById('nr').value})
+  .then(function(d){alert(d.ok?'已创建':('失败：'+(d.message||'')));load();});
+}
+function setRole(u){var r=prompt('新角色 admin/editor/operator/viewer');if(!r)return;
+  post('/auth/users/role',{username:u,role:r.trim()}).then(function(d){alert(d.ok?'已修改':('失败：'+(d.message||'')));load();});}
+function setEnabled(u,en){post('/auth/users/enabled',{username:u,enabled:en}).then(function(){load();});}
+function resetPw(u){var p=prompt('新密码（≥6 位）');if(!p)return;
+  post('/auth/users/password',{username:u,password:p}).then(function(d){alert(d.ok?'已重置':('失败：'+(d.message||'')));});}
+load();
+</script></body></html>
