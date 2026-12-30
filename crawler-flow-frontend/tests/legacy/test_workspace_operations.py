@@ -65,7 +65,11 @@ class WorkspaceOperationsTest(unittest.TestCase):
         self.page.locator('.menu-list [title="爬虫列表"]').click()
         frame = self.page.frame_locator('.layui-show iframe')
         frame.locator('a[href="editor.html"]').click()
+        # The iframe navigates before authenticated draft initialization completes.
+        expect(frame.locator('#gf-editor-save-state')).to_be_visible()
+        expect(frame.locator('.main-container')).not_to_have_attribute('aria-busy', 'true')
         frame.locator('input[name="flowName"]').fill('退出前的草稿')
+        expect(frame.locator('#gf-editor-save-state')).to_have_text('有未保存修改')
         self.page.wait_for_function("Object.keys(sessionStorage).some(k => k.startsWith('gf-editor-draft:') && sessionStorage[k].includes('退出前的草稿'))")
         self.page.locator('#gf-logout').click()
         self.page.wait_for_url('**/login.html')
