@@ -29,5 +29,5 @@
 导入后请先把 `example.com`、Cookie、选择器换成目标站真实值；用「选择器测试」验证命中数，
 再开启「选择器健康检查」定时监控，采集频率遵守目标站 robots 与限速设置。
 
-> 同步约定：本目录为模板源头；`crawler-flow-web/src/main/resources/templates/` 是打包进 jar
+> 同步约定：本目录为模板源头；`crawler-flow-backend/crawler-flow-server/src/main/resources/templates/` 是打包进 jar
 > 供一键导入的同名副本，修改模板时两处必须同步（离线校验脚本会比对一致性）。

@@ -1,6 +1,6 @@
 # 星轨主题
 
-颜色、间距和字体以 `crawler-flow-web/src/main/resources/static/css/modern.css` 的 `:root` 为准。页面先加载组件库，再加载共享样式和页面样式。更换共享样式的缓存版本时，同步更新全部 HTML 入口。
+兼容工作台的颜色、间距和字体以 `crawler-flow-frontend/public/css/modern.css` 的 `:root` 为准。页面先加载组件库，再加载共享样式和页面样式。更换共享样式的缓存版本时，同步更新全部 HTML 入口。
 
 ## 颜色和排版
 
@@ -17,3 +17,5 @@
 - 登录页与仪表盘复用 `js/orbit.js`。星球和轨迹是流程示意，统计数据来自后端。画面可暂停，离屏或页面不可见时停止绘制。
 - 画布通过 mxGraph 视图呈现立体节点和发光连线。旧节点的视觉尺寸与 XML 几何尺寸分离，动效样式只作用于渲染层。
 - 键盘焦点使用可见轮廓。启用系统“减少动态效果”时，星球默认暂停，连线停止流动。
+
+新版 React 工作台使用 Semi Design 组件与 `crawler-flow-frontend/src/style.less`，各业务模块可按需使用局部样式，避免业务组件依赖旧版 Layui 全局样式。

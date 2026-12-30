@@ -1,0 +1,229 @@
+"""Browser smoke tests for the built React workbench. All API calls are local fixtures."""
+import os
+import json
+import re
+import unittest
+from pathlib import Path
+from urllib.parse import urlsplit
+from playwright.sync_api import expect, sync_playwright
+
+DIST = Path(__file__).resolve().parents[1] / "dist"
+BASE = "http://127.0.0.1"
+FLOW_XML = json.loads(next((Path(__file__).resolve().parents[2]/"docs"/"templates").glob("09-*.json")).read_text())["xml"]
+AUTH = {"authEnabled": True, "username": "离线演示管理员", "role": "admin", "tenantId": "default",
+        "permissions": ["view", "edit", "run", "trace", "admin", "export"]}
+FLOW = {"id": "demo-flow", "name": "示例图书目录采集", "enabled": "1", "cron": "0 0 9 * * ?",
+        "folder": "演示流程", "tag": "图书", "tenantId": "default"}
+RUN = {"id": "demo-run", "flowId": "demo-flow", "flowName": "示例图书目录采集",
+       "status": "SUCCESS", "startTime": "2026-12-30 09:00:00", "durationMs": 1280,
+       "outputCount": 126, "triggerType": "MANUAL"}
+DASHBOARD = {"flowTotal": 8, "flowEnabled": 5, "dataSourceTotal": 3, "todayTotal": 12,
+             "todaySuccessRate": .92, "alerts": {"openCount": 1}, "recentExecutions": [RUN],
+             "last7Days": [{"date": f"2026-12-{d}", "total": i + 6, "success": i + 5, "failed": 1}
+                           for i, d in enumerate(range(24, 31))], "failureTopFlows": []}
+def fixture_shapes():
+    # Use the real shape definitions, without starting any executor. Native icon rendering
+    # relies on the shape name; the actual image is used for custom-node fallback.
+    base=Path(__file__).resolve().parents[2]/"crawler-flow-backend"/"crawler-flow-core"/"src"/"main"/"java"/"com"/"crawler"/"flow"/"core"/"executor"/"shape"
+    values={}
+    for source in base.glob("*.java"):
+        text=source.read_text()
+        name=re.search(r'shape\.setName\("([^"]+)"\)',text)
+        title=re.search(r'shape\.setTitle\("([^"]+)"\)',text)
+        image=re.search(r'shape\.setImage\("([^"]+)"\)',text)
+        compact=re.search(r'NativeNodeSupport\.shape\("([^"]+)",\s*"([^"]+)"\)',text)
+        if name and title:
+            values[name.group(1)]={"name":name.group(1),"title":title.group(1),"label":title.group(1),
+                                   "image":image.group(1) if image else "resources/orbit.svg"}
+        elif compact:
+            values[compact.group(1)]={"name":compact.group(1),"title":compact.group(2),"label":compact.group(2),
+                                      "image":"resources/orbit.svg"}
+    return list(values.values())
+SHAPES=fixture_shapes()
+ENVELOPES = {
+    "/dashboard/stats": DASHBOARD,
+    "/crawler/executions/stats": {"total": 63, "successRate": 56/63, "avgDurationMs": 1280, "outputTotal": 8264,
+                                  "failed": 7, "byFailureCategory": [{"category":"HTTP_ERROR","label":"HTTP 错误","count":7}]},
+    "/crawler/workspace/overview": {"active": 2, "totalActive": 2, "queued": 1, "savedToday": 486,
+                                    "savedMinute": 12, "schedulerEnabled": True, "selectorEnabled": True, "slow": []},
+    "/crawler/executions/tasks": {"active": 1, "queued": 1, "maxConcurrent": 4, "queueCapacity": 64,
+                                  "schedulerEnabled": True, "timezone":"Asia/Shanghai", "queuePayloadProtection":"encrypted",
+                                  "items": [{"executionId":"demo-task","flowName":FLOW["name"],"state":"RUNNING","nodeName":"提取书名与价格","completedNodes":2,"outputCount":24},
+                                            {"executionId":"demo-queued","flowName":"商品价格摘要","state":"QUEUED","queuePosition":1,"completedNodes":0,"outputCount":0}]},
+    "/crawler/workspace/calendar": {"date": "2026-12-30", "schedulerEnabled": True, "timezone": "Asia/Shanghai",
+                                    "misfirePolicy": "skip",
+                                    "flows": [{"id":"demo-flow","name":FLOW["name"],"cron":"0 0 9 * * ?","timezone":"Asia/Shanghai","enabled":"1",
+                                               "days":[["09:00"] for _ in range(7)]},
+                                              {"id":"market-sample","name":"商品价格摘要","cron":"0 0 9,15 * * ?","timezone":"Asia/Shanghai","enabled":"1",
+                                               "days":[["09:00","15:00"] for _ in range(7)]}],
+                                    "conflictCoverage":{"timezone":"Asia/Shanghai","from":"2026-12-30","until":"2027-01-06","requestedUntil":"2027-01-06","checkedEvents":21,"complete":True,"conflictCount":7,"resultsTruncated":False},
+                                    "conflicts":[{"instant":"2026-12-30T01:00:00Z","participants":[{"id":"demo-flow","name":FLOW["name"],"localTime":"09:00","timezone":"Asia/Shanghai"},{"id":"market-sample","name":"商品价格摘要","localTime":"09:00","timezone":"Asia/Shanghai"}]}]},
+    "/crawler/workspace/labels": [], "/crawler/workspace/favorites": [],
+    "/crawler/data-center/datasets": [], "/crawler/credentials": [],
+    "/platform/usage": {}, "/platform/workers": [], "/platform/push/devices": [],
+    "/platform/market": [], "/selector-health/summary": {}, "/selector-health/flows": [],
+    "/ai/config": {"configured": False}, "/crawler/workspace/monitor": {}, "/alerts/summary": {},
+}
+# Every native route must actually request its endpoint; editor must load the real bundled legacy graph.
+ROUTES = {
+    "dashboard": "/dashboard/stats", "tasks": "/crawler/executions/tasks", "scheduler": "/crawler/workspace/calendar",
+    "executions": "/crawler/executions", "workflow": "/crawler/list", "datasource": "/datasource/all",
+    "data-center": "/crawler/data-center/datasets", "security": "/crawler/credentials", "alerts": "/alerts/summary",
+    "platform": "/platform/usage", "ai": "/ai/config", "templates": "/templates",
+    "functions": "/crawler/grammers", "market": "/platform/market", "monitor": "/crawler/workspace/monitor",
+    "selector-health": "/selector-health/summary",
+}
+BROWSER = os.getenv("PLAYWRIGHT_EXECUTABLE_PATH")
+
+class ReactSmoke(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not (DIST / "index.html").is_file():
+            raise RuntimeError("Run npm run build before browser smoke")
+        cls.pw = sync_playwright().start()
+        cls.browser = cls.pw.chromium.launch(executable_path=BROWSER or None, args=["--no-sandbox", "--disable-dev-shm-usage"])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+
+    def setUp(self):
+        self.requests, self.errors, self.posts = [], [], []
+        self.allow_run = False
+        self.role = "admin"
+        self.page = self.browser.new_page(viewport={"width":1440,"height":900},reduced_motion="reduce")
+        self.addCleanup(self.page.close)
+        self.page.on("pageerror", lambda err: self.errors.append(str(err)))
+        self.page.route("**/*", self.serve)
+        self.page.set_default_timeout(15000)
+
+    def serve(self, route):
+        url = urlsplit(route.request.url)
+        path = url.path
+        if url.hostname != "127.0.0.1":
+            return route.abort()
+        if path.startswith("/app/") or path == "/":
+            return route.fulfill(path=DIST / "index.html", content_type="text/html")
+        asset = (DIST / path.lstrip("/")).resolve()
+        if DIST.resolve() in asset.parents and asset.is_file():
+            return route.fulfill(path=asset)
+        if path == "/crawler/shapes":
+            return route.fulfill(json=SHAPES)
+        if route.request.method not in ("GET", "HEAD"):
+            if self.allow_run and path == "/crawler/run" and route.request.method=="POST":
+                self.posts.append((path, url.query, route.request.headers.get("x-crawler-csrf")))
+                return route.fulfill(json={"code":1,"data":{"executionId":"demo-run"}})
+            return route.fulfill(status=403, json={"code":0,"message":"offline fixture: mutations disabled"})
+        self.requests.append(path)
+        if path == "/auth/me":
+            if self.role == "guest":
+                return route.fulfill(status=401, json={"code":0,"message":"未登录"})
+            return route.fulfill(json={**AUTH,"role":self.role,"permissions":AUTH["permissions"] if self.role=="admin" else ["view"]})
+        if path == "/crawler/list":
+            return route.fulfill(json={"content":[FLOW],"totalElements":1,"totalPages":1})
+        if path == "/crawler/executions":
+            return route.fulfill(json={"content":[RUN,{**RUN,"id":"demo-failed","flowName":"商品价格摘要","status":"FAILED","durationMs":3317,"outputCount":0,"hasCheckpoint":True,"failureCategory":"HTTP_ERROR","errorMessage":"演示请求失败"}, {**RUN,"id":"demo-running","flowName":"示例网页采集","status":"RUNNING","outputCount":24}],"totalElements":3,"totalPages":1})
+        if path == "/auth/users":
+            return route.fulfill(json=[])
+        if path == "/auth/audit":
+            return route.fulfill(json={"rows":[],"total":0})
+        if path == "/crawler/xml":
+            return route.fulfill(body=FLOW_XML,content_type="application/xml")
+        if path == "/crawler/editor/revision":
+            return route.fulfill(json={"code":1,"data":{"revision":"fixture","xml":FLOW_XML}})
+        if path == "/crawler/editor/draft":
+            return route.fulfill(json={"code":1,"data":None})
+        if path == "/crawler/shapes":
+            return route.fulfill(json=SHAPES)
+        if path in ("/crawler/grammers", "/datasource/all", "/templates"):
+            return route.fulfill(json=[])
+        if path in ENVELOPES:
+            return route.fulfill(json={"code":1,"data":ENVELOPES[path]})
+        return route.fulfill(json={"code":1,"data":[]})
+
+    def visit(self, key):
+        self.page.goto(BASE+"/app/"+key,wait_until="domcontentloaded")
+        expect(self.page.locator(".cf-shell")).to_be_visible()
+        expect(self.page.locator(".cf-main")).to_be_visible()
+        self.page.wait_for_function("document.querySelector('.cf-main') && document.querySelector('.cf-main').textContent.trim().length > 0")
+        expect(self.page.get_by_text("新版模块加载失败。", exact=False)).to_have_count(0)
+
+    def test_native_routes(self):
+        for route, endpoint in ROUTES.items():
+            with self.subTest(module=route):
+                before=len(self.requests)
+                count=len(self.errors)
+                self.visit(route)
+                # Asynchronous component loads and API requests must be observed.
+                self.page.wait_for_function("document.querySelector('.cf-main') !== null")
+                for _ in range(50):
+                    if endpoint in self.requests[before:]:
+                        break
+                    self.page.wait_for_timeout(100)
+                self.assertIn(endpoint,self.requests[before:],f"{route} did not request its API")
+                self.assertEqual(self.errors[count:],[],f"{route}: uncaught JS errors")
+                shots=os.getenv("CRAWLER_SMOKE_DIR")
+                if shots and route in ["dashboard","workflow","tasks","scheduler","executions"]:
+                    out=Path(shots)
+                    out.mkdir(parents=True,exist_ok=True)
+                    self.page.screenshot(path=out/(route+".png"),full_page=False)
+                if route == "dashboard":
+                    expect(self.page.get_by_text("8,264",exact=True)).to_be_visible()
+                    output=os.getenv("CRAWLER_SMOKE_SCREENSHOT")
+                    if output:self.page.screenshot(path=output,full_page=True)
+
+    def test_editor_legacy_and_return(self):
+        self.page.goto(BASE+"/app/editor?id=demo-flow",wait_until="domcontentloaded")
+        expect(self.page.locator(".cf-shell")).to_be_visible()
+        frame=self.page.locator('iframe[title="完整流程编辑器"]')
+        expect(frame).to_be_visible()
+        child=self.page.frame_locator('iframe[title="完整流程编辑器"]')
+        expect(child.locator(".editor-container")).to_be_visible()
+        expect(child.locator(".gf-flow-node")).to_have_count(6)
+        expect(self.page.get_by_role("button",name="检查流程结构")).to_be_enabled()
+        self.page.get_by_role("button",name="检查流程结构").click()
+        expect(self.page.get_by_text("当前画布：6 个节点",exact=False)).to_be_visible()
+        self.page.get_by_role("button",name="关闭检查").click()
+        self.page.get_by_role("button",name="适应画布").click()
+        self.assertTrue((DIST/"editor.html").exists())
+        expect(self.page.get_by_text("兼容画布",exact=True)).to_be_visible()
+        self.assertEqual(self.errors,[])
+        shots=os.getenv("CRAWLER_SMOKE_DIR")
+        if shots:
+            out=Path(shots);out.mkdir(parents=True,exist_ok=True)
+            self.page.screenshot(path=out/"editor.png",full_page=False)
+
+    def test_workflow_confirmation(self):
+        self.allow_run=True
+        self.visit("workflow")
+        expect(self.page.get_by_text(FLOW["name"],exact=True)).to_be_visible()
+        self.page.get_by_role("button",name="运行",exact=True).click()
+        expect(self.page.get_by_text("将正式运行",exact=False)).to_be_visible()
+        self.page.get_by_role("button",name="取消",exact=True).click()
+        self.assertEqual(self.posts,[])
+        self.page.get_by_role("button",name="运行",exact=True).click()
+        self.page.get_by_role("button",name="确认",exact=True).click()
+        expect(self.page.get_by_text("查看本次运行结果",exact=True)).to_be_visible()
+        self.assertEqual(self.posts,[("/crawler/run","id=demo-flow","1")])
+
+    def test_mobile_shell(self):
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.visit("dashboard")
+        expect(self.page.get_by_text("8,264",exact=True)).to_be_visible()
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
+        self.page.get_by_role("button",name="切换菜单").click()
+        expect(self.page.get_by_role("button",name="任务中心",exact=True)).to_be_visible()
+        self.assertEqual(self.errors,[])
+
+    def test_role_and_auth(self):
+        self.role="viewer"
+        self.visit("users")
+        expect(self.page.get_by_text("无访问权限",exact=True)).to_be_visible()
+        self.role="guest"
+        self.page.goto(BASE+"/app/dashboard",wait_until="domcontentloaded")
+        self.page.wait_for_url("**/login.html")
+        expect(self.page.locator("body")).to_be_visible()
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
