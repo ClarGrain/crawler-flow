@@ -29,3 +29,18 @@
 .cf-flow-name>small{white-space:normal;overflow-wrap:anywhere}
 .cf-flow-name time,.cf-flow-detail small{display:inline-block;white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .cf-flow-name>small:has(time){white-space:nowrap}
+
+/* Same bounded column contract as the execution list; keep the flow name button itself interactive. */
+.cf-workflow-table table.semi-table{width:100%;min-width:1114px;table-layout:fixed!important}
+.cf-workflow-table .semi-table-wrapper{min-width:0}
+.cf-workflow-table .semi-table-row-cell{overflow:hidden}
+.cf-flow-name{max-width:100%}
+.cf-flow-name>.semi-button:first-child{flex:0 0 100%;justify-content:flex-start}
+.cf-flow-name>.semi-button:first-child .semi-button-content{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.5}
+.cf-flow-name>.cf-flow-labels{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-flow-detail{min-width:0;max-width:100%;overflow:hidden}
+.cf-flow-detail>b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cf-workflow-table .semi-table-row-cell>.semi-space{min-width:0;max-width:100%}
+
+.cf-flow-name>.semi-button:first-child{padding-block:2px}
+.cf-flow-name>.cf-flow-created{width:auto;flex:0 1 auto;padding-right:0;white-space:nowrap}
