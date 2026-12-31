@@ -66,6 +66,8 @@ jobs:
         run: python tests/test_layout_audit.py
       - name: Business field and action parity regression
         run: python tests/test_business_parity.py
+      - name: Themed dialogs and dirty editor navigation
+        run: python tests/test_dialog_parity.py
       - name: Legacy browser compatibility regression
         run: |
           for test in tests/legacy/test_*.py; do

@@ -7,7 +7,7 @@ import './style.css';
 
 declare global {
   interface Window {
-    crawlerEditorCanLeave?:(reason?:string)=>boolean;
+    crawlerEditorCanLeave?:(reason?:string,stillCurrent?:()=>boolean)=>Promise<boolean>|boolean;
     crawlerEditorSignedOut?:()=>void;
   }
 }
@@ -25,7 +25,7 @@ export default function EditorView(){
   useEffect(()=>{
     setReady(false);setError('');setSummary(null);
     adapter.current=frame.current?new MxGraphAdapter(frame.current):null;
-    const guard=(reason?:string)=>adapter.current?.canLeave(reason)??true;
+    const guard=(reason?:string,stillCurrent?:()=>boolean)=>adapter.current?.canLeave(reason,stillCurrent)??true;
     const signedOut=()=>adapter.current?.signedOut();
     window.crawlerEditorCanLeave=guard;
     window.crawlerEditorSignedOut=signedOut;

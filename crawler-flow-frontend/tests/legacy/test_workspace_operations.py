@@ -72,6 +72,10 @@ class WorkspaceOperationsTest(unittest.TestCase):
         expect(frame.locator('#gf-editor-save-state')).to_have_text('有未保存修改')
         self.page.wait_for_function("Object.keys(sessionStorage).some(k => k.startsWith('gf-editor-draft:') && sessionStorage[k].includes('退出前的草稿'))")
         self.page.locator('#gf-logout').click()
+        self.page.locator('.cf-editor-dialog').get_by_role('button',name='取消').click()
+        expect(frame.locator('input[name="flowName"]')).to_have_value('退出前的草稿')
+        self.page.locator('#gf-logout').click()
+        self.page.locator('.cf-editor-dialog').get_by_role('button',name='确认').click()
         self.page.wait_for_url('**/login.html')
         self.assertEqual(self.page.evaluate("Object.keys(sessionStorage).filter(k => k.startsWith('gf-editor-draft:'))"), [])
 

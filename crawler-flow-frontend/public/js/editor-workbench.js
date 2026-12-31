@@ -120,11 +120,14 @@
    if(!result.errors.length){const p=document.createElement('p');p.textContent='表达式求值和数据源连接请继续使用节点调试或小样本试跑确认。';box.append(p);}
    panel({type:1,title:'运行前检查',area:[Math.min(560,innerWidth-24)+'px','auto']},box);return result;
   }
-  window.gfEditorCanLeave=function(reason){
+  window.gfEditorCanLeave=async function(reason,ask=window.cfConfirm){
    if(inflight||externalSaving){message('正在保存，请稍候');return false;}
    if(!isDirty()||approved)return true;
-   if(reason==='logout')return confirm('本页有未保存的修改，退出登录将清除会话草稿。仍要退出吗？');
-   if(!confirm('流程尚未保存。离开后可在当前浏览器会话恢复草稿，确定离开吗？'))return false;
+   const reviewed=getXML();
+   let accept;try{accept=await ask(reason==='logout'?'本页有未保存的修改，退出登录将清除会话草稿。仍要退出吗？':'流程尚未保存。离开后可在当前浏览器会话恢复草稿，确定离开吗？');}catch(e){message('确认未完成，请重试');return false;}
+   if(!accept)return false;
+   if(inflight||externalSaving||getXML()!==reviewed){message('草稿已发生变化，请重新确认');return false;}
+   if(reason==='logout')return true;
    saveDraft();approved=true;return true;
   };
   window.gfEditorSignedOut=function(){
@@ -156,7 +159,11 @@
   window.gfEditorSave=save;
   window.Save=save;
   document.addEventListener('click',e=>{
-   if(e.target.closest('.btn-return')&&!window.gfEditorCanLeave()){e.preventDefault();e.stopImmediatePropagation();}
+   if(e.target.closest('.btn-return')){
+    e.preventDefault();e.stopImmediatePropagation();
+    void window.gfEditorCanLeave().then(ok=>{if(ok)location.href='crawlerList.html';});
+    return;
+   }
    if(e.target.closest('.btn-test')){const r=validate();if(r.errors.length){e.preventDefault();e.stopImmediatePropagation();showValidation();}}
   },true);
   function addTool(label,action,title){const b=document.createElement('button');b.type='button';b.className='ew-tool';b.textContent=label;b.title=title||label;b.onclick=action;document.querySelector('.toolbar-container ul').append(b);return b;}

@@ -2,6 +2,8 @@
 <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>版本管理</title>
 <link rel="icon" type="image/svg+xml" href="resources/orbit.svg"><link rel="stylesheet" href="js/layui/css/layui.css" /><link rel="stylesheet" href="css/layui-blue.css?v=5" /><link rel="stylesheet" href="css/modern.css?v=5" />
+<link rel="stylesheet" href="css/editor-dialog.css?v=1">
+<script src="js/editor-dialog.js?v=1"></script>
 <script type="text/javascript" src="js/layui/layui.all.js"></script>
 <style>
 .gf-v-table th{background:var(--gf-panel)}
@@ -19,7 +21,7 @@
 .gf-diff{font-size:13px;line-height:1.9;color:var(--gf-ink);overflow-wrap:anywhere}
 .gf-diff b{font-variant-numeric:tabular-nums}
 </style><script defer src="js/responsive-table.js?v=3"></script>
-<link rel="stylesheet" href="css/editor-workbench.css?v=7"><script defer src="js/editor-version.js?v=2"></script>
+<link rel="stylesheet" href="css/editor-workbench.css?v=7"><script defer src="js/editor-version.js?v=3"></script>
 <script defer src="js/access.js?v=2"></script>
 </head><body>
 <div class="gf-page">
@@ -98,14 +100,14 @@ function diff(v){
       +'XML 行级变化：新增 <b>'+d.linesAdded+'</b> 行，删除 <b>'+d.linesRemoved+'</b> 行；大小 '+d.sizeFrom+' → '+d.sizeTo+' 字符';
   }).catch(function(e){if(seq===diffSequence)failure(body,'对比失败',e,function(){window.diff(v);});});
 }
-function rollback(v){
-  if(!confirm('确定回滚到 v'+v+'？保留当前调度时间，回滚流程定义并记为新版本。'))return;
+async function rollback(v){
+  if(!await cfConfirm('确定回滚到 v'+v+'？保留当前调度时间，回滚流程定义并记为新版本。'))return;
   var status=document.getElementById('version-status');status.style.display='block';status.textContent='正在回滚…';
   return requestJSON('/crawler/version/rollback?id='+encodeURIComponent(id)+'&version='+encodeURIComponent(v),{method:'POST'})
     .then(function(d){
       if(!object(d)||d.ok!==true||!version(d.newVersion))throw Error(message(d)||'回滚响应格式错误');
       status.style.display='none';status.replaceChildren();
-      alert('已回滚到 v'+v+'，记为新版本 v'+d.newVersion);load();
+      void cfAlert('已回滚到 v'+v+'，记为新版本 v'+d.newVersion);load();
     }).catch(function(e){failure(status,'回滚失败',e,function(){rollback(v);});});
 }
 load();

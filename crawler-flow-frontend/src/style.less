@@ -327,3 +327,7 @@ a:hover { text-decoration:underline; }
 .semi-modal :is(.cf-complete-field input:not([type=checkbox]),.cf-complete-field select,.cf-complete-field textarea){background:#07131b;color:var(--cf-ink);border:1px solid #2b4552;border-radius:7px;padding:8px 10px;font:inherit;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
 .semi-modal .cf-complete-field input:focus,.semi-modal .cf-complete-field textarea:focus,.semi-modal .cf-complete-field select:focus{border-color:var(--cf-accent);outline:2px solid #51e5dc33}
 :where(.native-view,.semi-modal,.semi-sidesheet) :is(pre,code) { max-width:100%; }
+/* Shared in-app confirmations: keep the text selectable and within narrow dialogs. */
+.cf-operation-dialog .cf-dialog-message { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.7; color:var(--semi-color-text-0); }
+.cf-operation-dialog .semi-modal-confirm-title { color:var(--semi-color-text-0); }
+.cf-operation-dialog .semi-modal-confirm-icon { color:#e3b970; }

@@ -1,8 +1,9 @@
 import {inspectFlowXml} from '../codec';
+import {confirmDialog} from '../../../services/dialog';
 type Graph={zoomIn():void;zoomOut():void;fit():void};
 type EditorWindow=Window & {
   editor?:{graph?:Graph;getXML():string};
-  gfEditorCanLeave?:(reason?:string)=>boolean;
+  gfEditorCanLeave?:(reason?:string,ask?:(message:string)=>Promise<boolean>)=>Promise<boolean>|boolean;
   gfEditorSignedOut?:()=>void;
   gfEditorWorkbench?:{isDirty():boolean};
 };
@@ -25,10 +26,10 @@ export class MxGraphAdapter {
   zoomIn(){this.window()?.editor?.graph?.zoomIn();}
   zoomOut(){this.window()?.editor?.graph?.zoomOut();}
   fit(){this.window()?.editor?.graph?.fit();}
-  canLeave(reason?:string){
+  async canLeave(reason?:string,stillCurrent?:()=>boolean){
     const w=this.window();
-    if(w?.gfEditorCanLeave)return w.gfEditorCanLeave(reason);
-    return !w?.editor || window.confirm('编辑器还在初始化，确定离开？');
+    if(w?.gfEditorCanLeave)return w.gfEditorCanLeave(reason,async message=>(await confirmDialog(message,{title:reason==='logout'?'退出登录确认':'离开流程编辑器',okText:reason==='logout'?'退出登录':'确认离开'}))&&(stillCurrent?.()??true));
+    return !w?.editor || (await confirmDialog('编辑器还在初始化，确定离开？',{title:'离开流程编辑器',okText:'确认离开'}))&&(stillCurrent?.()??true);
   }
   signedOut(){this.window()?.gfEditorSignedOut?.();}
   dirty(){return this.window()?.gfEditorWorkbench?.isDirty()??false;}

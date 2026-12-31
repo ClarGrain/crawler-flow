@@ -25,19 +25,22 @@ $(function () {
 	function frameAt(index) {
 		return tabs.find('.layui-tab-content > .layui-tab-item').eq(index).find('iframe')[0];
 	}
-	function canLeave(frame, reason) {
+	async function canLeave(frame, reason) {
 		var child = frame && frame.contentWindow;
-		return !child || !child.gfEditorCanLeave || child.gfEditorCanLeave(reason);
+		return !child || !child.gfEditorCanLeave || await child.gfEditorCanLeave(reason, window.cfConfirm);
 	}
 	document.addEventListener('click', function (e) {
 		var close = e.target.closest('.layui-tab-title .layui-tab-close');
-		if (close && !canLeave(frameAt($(close).parent().index()))) {
-			e.preventDefault();
-			e.stopImmediatePropagation();
-		}
+		if (!close) return;
+		var tab = close.parentElement;
+		var frame = frameAt($(close).parent().index());
+		if (!frame?.contentWindow?.gfEditorCanLeave) return;
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		void canLeave(frame).then(ok=>{if(ok&&tab.isConnected)layui.element.tabDelete('admin-tab',tab.getAttribute('lay-id'));});
 	}, true);
 
-	function openTab(link) {
+	async function openTab(link) {
 		if (!link || link.parentElement.hidden) return;
 		var href = link.dataset.link;
 		var tab = tabs.find('.layui-tab-title > li').filter(function () {
@@ -47,7 +50,7 @@ $(function () {
 			var frame = frameAt(tab.index());
 			// 切回同一页签时保留筛选和滚动位置；从子页面返回时先保护草稿。
 			if (frame && frame.contentWindow.location.pathname.split('/').pop() !== href.split('?')[0]) {
-				if (!canLeave(frame)) return;
+				if (!await canLeave(frame)) return;
 				frame.src = href;
 			}
 		} else {
@@ -151,9 +154,9 @@ $(function () {
 			document.getElementById('gf-logout').hidden = true;
 		}
 	}).catch(function () { document.getElementById('gf-current-user').textContent = '用户信息不可用'; });
-	document.getElementById('gf-logout').onclick = function () {
+	document.getElementById('gf-logout').onclick = async function () {
 		const frames = Array.from(document.querySelectorAll('.layui-tab-item iframe'));
-		if (!frames.every(frame => canLeave(frame, 'logout'))) return;
+		for (const frame of frames) if (!await canLeave(frame, 'logout')) return;
 		fetch('/auth/logout', {method:'POST'}).then(function (r) {
 			if (!r.ok && r.status !== 401) throw Error('登出失败');
 			try {

@@ -255,7 +255,7 @@ var jsonTree = (function() {
 
             if (e.shiftKey) {
                 document.getSelection().removeAllRanges();
-                alert(self.getJSONPath());
+                void window.cfAlert(self.getJSONPath());
                 return;
             }
         }, false);
@@ -490,7 +490,7 @@ var jsonTree = (function() {
 
                 if (e.shiftKey) {
                     document.getSelection().removeAllRanges();
-                    alert(self.getJSONPath());
+                    void window.cfAlert(self.getJSONPath());
                     return;
                 }
 
@@ -715,7 +715,7 @@ var jsonTree = (function() {
          */
         loadData : function(jsonObj) {
             if (!utils.isValidRoot(jsonObj)) {
-                alert('The root should be an object or an array');
+                void window.cfAlert('JSON 根节点需为对象或数组');
                 return;
             }
 

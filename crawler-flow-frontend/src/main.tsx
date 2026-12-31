@@ -1,4 +1,4 @@
-import React,{useEffect,useState,Suspense} from 'react';
+import React,{useEffect,useRef,useState,Suspense} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createBrowserRouter,RouterProvider,Navigate,useLocation,useNavigate,useBlocker} from 'react-router-dom';
 import {Button,Spin,Banner,Input,Modal,Typography,Empty} from '@douyinfe/semi-ui';
@@ -26,9 +26,22 @@ function Shell(){
  const isEditor=route.key==='editor',menuCollapsed=isEditor?editorCollapsed:collapsed;
  const setMenuCollapsed=isEditor?setEditorCollapsed:setCollapsed;
  const canAccess=(r:ModuleRoute)=>!r.admin||(isAdmin&&(r.key!=='audit'||auth.user?.authEnabled===false||auth.user?.tenantId==='default'));
- const canLeave=(reason?:string)=>{try{return window.crawlerEditorCanLeave?.(reason)??true}catch{return false}};
- const blocker=useBlocker(({currentLocation,nextLocation})=>currentLocation.pathname+currentLocation.search+currentLocation.hash!==nextLocation.pathname+nextLocation.search+nextLocation.hash&&!canLeave());
- useEffect(()=>{if(blocker.state==='blocked')blocker.reset()},[blocker]);
+ // React Router's predicate is synchronous. Block the transition first, then
+ // resolve the editor's async themed confirmation before proceeding or resetting.
+ const canLeave=async(reason?:string,stillCurrent?:()=>boolean)=>{try{return await (window.crawlerEditorCanLeave?.(reason,stillCurrent)??true)}catch{return false}};
+ const blocker=useBlocker(({currentLocation,nextLocation})=>!!window.crawlerEditorCanLeave&&currentLocation.pathname+currentLocation.search+currentLocation.hash!==nextLocation.pathname+nextLocation.search+nextLocation.hash);
+ const latestBlocker=useRef(blocker),checkingLeave=useRef(false);
+ latestBlocker.current=blocker;
+ useEffect(()=>{
+  if(blocker.state!=='blocked'||checkingLeave.current)return;
+  checkingLeave.current=true;
+  const target=blocker.location.key;
+  const stillCurrent=()=>latestBlocker.current.state==='blocked'&&latestBlocker.current.location.key===target;
+  void canLeave(undefined,stillCurrent).then(approved=>{
+   const transition=latestBlocker.current;
+   if(transition.state==='blocked'){if(approved&&stillCurrent())transition.proceed();else transition.reset()}
+  }).finally(()=>{checkingLeave.current=false});
+ },[blocker]);
  useEffect(()=>{void auth.load();const expired=()=>window.location.replace('/login.html');window.addEventListener('crawler:session-expired',expired);return()=>window.removeEventListener('crawler:session-expired',expired)},[]);
  // The serialized mxGraph canvas is the only embedded specialist engine.
  // Related links from that frame stay in the same React workbench.
@@ -41,7 +54,7 @@ function Shell(){
  useEffect(()=>{if(!auth.user)return;const c=new AbortController();const load=()=>{if(!document.hidden)void read<{openCount?:number}>('/alerts/summary',undefined,c.signal).then(d=>{if(!c.signal.aborted&&typeof d?.openCount==='number')setAlerts(d.openCount)}).catch(()=>{})};load();const id=setInterval(load,30000);return()=>{c.abort();clearInterval(id)}},[auth.user]);
  useEffect(()=>{const listener=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setQuery('');setSearchOpen(true)}};window.addEventListener('keydown',listener);return()=>window.removeEventListener('keydown',listener)},[]);
  function select(r:ModuleRoute){navigate('/app/'+r.key);setSearchOpen(false);setQuery('');if(window.innerWidth<900){setCollapsed(true);setEditorCollapsed(true)}}
- const onLogout=async()=>{if(!canLeave('logout'))return;setSigningOut(true);setLogoutError('');try{await auth.logout();window.crawlerEditorSignedOut?.();Object.keys(sessionStorage).filter(k=>/^gf-(editor-draft:|import-)/.test(k)).forEach(k=>sessionStorage.removeItem(k));window.location.replace('/login.html')}catch{setLogoutError('退出失败，请重试')}finally{setSigningOut(false)}};
+ const onLogout=async()=>{if(!await canLeave('logout'))return;setSigningOut(true);setLogoutError('');try{await auth.logout();window.crawlerEditorSignedOut?.();Object.keys(sessionStorage).filter(k=>/^gf-(editor-draft:|import-)/.test(k)).forEach(k=>sessionStorage.removeItem(k));window.location.replace('/login.html')}catch{setLogoutError('退出失败，请重试')}finally{setSigningOut(false)}};
  const visible=modules.filter(r=>r.group!=='相关工具'&&canAccess(r)),groups=[...new Set(visible.map(r=>r.group))],matches=visible.filter(r=>r.title.toLowerCase().includes(query.trim().toLowerCase()));
  if(auth.loading)return <div className="center"><Spin size="large" tip="正在连接工作台…"/></div>;
  if(auth.error)return <div className="center"><Banner type="danger" description={auth.error}/><Button onClick={auth.load}>重新连接</Button></div>;
@@ -54,7 +67,7 @@ function Shell(){
    <span className="cf-current-route">{route.title}</span><div className="cf-spacer"/>
    <Button icon={<IconSearch/>} theme="borderless" aria-label="搜索模块" title="搜索模块（⌘ / Ctrl + K）" onClick={()=>{setQuery('');setSearchOpen(true)}}/>
    <span className={'cf-alert-shortcut '+(alerts&&alerts>0?'has-alert':'')}><Button icon={<IconBellStroked/>} theme="borderless" aria-label="打开告警中心" title={alerts==null?'告警中心':'待处理告警 '+alerts+' 条'} onClick={()=>select(modules.find(r=>r.key==='alerts')!)}/></span>
-   <Button icon={<IconRefresh/>} theme="borderless" aria-label="刷新工作台" title="刷新工作台" onClick={()=>{if(canLeave())window.location.reload()}}/>
+   <Button icon={<IconRefresh/>} theme="borderless" aria-label="刷新工作台" title="刷新工作台" onClick={async()=>{if(await canLeave())window.location.reload()}}/>
    <span className="cf-avatar" aria-hidden="true">{(auth.user?.username||'本').slice(0,1).toUpperCase()}</span><Typography.Text className="cf-header-user" title={(auth.user?.username??'本地演示')+(auth.user?.role?' · '+auth.user.role:'')}>{auth.user?.username??'本地演示'}{auth.user?.role?' · '+auth.user.role:''}</Typography.Text>
    {auth.user?.authEnabled!==false&&<Button icon={<IconExit/>} theme="borderless" loading={signingOut} aria-label="退出登录" title="退出登录" onClick={onLogout}/>}
   </header>

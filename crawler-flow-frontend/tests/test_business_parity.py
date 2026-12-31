@@ -15,8 +15,9 @@ def env(data):
 class BusinessParity(smoke.ReactSmoke):
     def setUp(self):
         super().setUp()
-        self.accept_dialog = lambda d: d.accept()
-        self.page.on("dialog", self.accept_dialog)
+        self.native_dialogs=[]
+        self.page.on("dialog", lambda d: (self.native_dialogs.append(d.message),d.dismiss()))
+        self.addCleanup(lambda: self.assertEqual(self.native_dialogs,[]))
         self.posts = []
         self.market = {"id":"market-flow","name":"完整流程模板","type":"flow","author":"模板作者甲",
                        "tenantId":"default","visibility":"public","version":"2.0","downloads":17}
@@ -96,6 +97,7 @@ class BusinessParity(smoke.ReactSmoke):
         expect(self.page.get_by_text("本地规则模式",exact=True)).to_be_visible()
         expect(self.page.get_by_text("未配置：本地规则模式无需填写",exact=True)).to_be_visible()
         self.page.get_by_role("button",name="测试连接",exact=True).click()
+        self.page.locator(".cf-operation-dialog").get_by_role("button",name="确定",exact=True).click()
         expect(self.page.get_by_text("连接请求超时",exact=True).first).to_be_visible()
         self.page.get_by_label("描述目标、采集字段与策略").fill("每天早上采集样本")
         self.page.get_by_role("button",name="生成流程",exact=True).last.click()
@@ -126,11 +128,13 @@ class BusinessParity(smoke.ReactSmoke):
         self.visit("market")
         expect(self.page.get_by_text("作者 模板作者甲",exact=False)).to_be_visible()
         self.page.get_by_role("button",name="获取 / 安装").click()
+        self.page.locator(".cf-operation-dialog").get_by_role("button",name="确定",exact=True).click()
         expect(self.page.get_by_text("该条目包含完整流程 XML",exact=False)).to_be_visible()
         expect(self.page.get_by_role("button",name="确认导入（停用）")).to_be_disabled()
         self.page.get_by_role("button",name="预检导入").click()
         expect(self.page.get_by_role("button",name="确认导入（停用）")).to_be_enabled()
         self.page.get_by_role("button",name="确认导入（停用）").click()
+        self.page.locator(".cf-operation-dialog").get_by_role("button",name="确定",exact=True).click()
         self.page.wait_for_url("**/app/editor?id=installed-flow")
         self.assertEqual([p for p,_ in self.posts if p.startswith("/crawler/import")],
                          ["/crawler/import/preview","/crawler/import"])
@@ -144,14 +148,14 @@ class BusinessParity(smoke.ReactSmoke):
         expect(self.page.get_by_text("连续失败 2/4",exact=True)).to_be_visible()
         expect(self.page.get_by_text("代理握手失败详情",exact=True)).to_be_visible()
         expect(self.page.get_by_text("2026-12-30 08:45:00",exact=True)).to_be_visible()
-        self.page.remove_listener("dialog", self.accept_dialog)
-        dismiss = lambda d: d.dismiss()
-        self.page.on("dialog", dismiss)
         self.page.get_by_role("button",name="探活",exact=True).click()
+        confirm=self.page.locator(".cf-operation-dialog")
+        expect(confirm).to_contain_text("授权探活")
+        confirm.get_by_role("button",name="取消",exact=True).click()
+        expect(confirm).not_to_be_visible()
         self.assertNotIn("/crawler/credentials/probe", [path for path,_ in self.posts])
-        self.page.remove_listener("dialog", dismiss)
-        self.page.on("dialog", self.accept_dialog)
         self.page.get_by_role("button",name="探活",exact=True).click()
+        self.page.locator(".cf-operation-dialog").get_by_role("button",name="确定",exact=True).click()
         expect(self.page.get_by_text("服务器拒绝登录态",exact=False)).to_be_visible()
         self.assertEqual(self.errors,[])
 

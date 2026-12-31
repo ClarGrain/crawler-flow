@@ -75,10 +75,10 @@
   function load(xml){
    editor.setXML(xml);graph.clearSelection();editor.onSelectedCell();gfEditorWorkbench.markChanged();
   }
-  function chooseMerge(remote){
+  async function chooseMerge(remote){
    const local=editor.getXML(),result=merge(baseXml,local,remote.xml);
    if(!result.conflicts.length){
-    if(confirm('检测到另一端的修改，已能自动合并互不重叠的节点。将合并结果载入草稿？')){
+    if(await cfConfirm('检测到另一端的修改，已能自动合并互不重叠的节点。将合并结果载入草稿？')){
      load(result.xml);baseXml=remote.xml;revision=remote.revision;return true;
     }
     return false;
@@ -134,11 +134,11 @@
     if(!ready)throw Error('协作版本读取失败，修改已保留，请重试');
     if(id()!=='new'&&!revision){
      const remote=await api('revision?id='+encodeURIComponent(id()));
-     chooseMerge(remote);gfEditorWorkbench.markExternalSaveError('检测到保存冲突，原稿已保留');return false;
+     await chooseMerge(remote);gfEditorWorkbench.markExternalSaveError('检测到保存冲突，原稿已保留');return false;
     }
     const previousId=id(),xml=editor.getXML(),name=model.getRoot().data?.get('flowName')||'未命名流程';
     const data=await api('save',{id:id()==='new'?null:id(),name,xml,revision});
-    if(data.conflict){chooseMerge(data);gfEditorWorkbench.markExternalSaveError('检测到保存冲突，原稿已保留');return false;}
+    if(data.conflict){await chooseMerge(data);gfEditorWorkbench.markExternalSaveError('检测到保存冲突，原稿已保留');return false;}
     window.flowId=data.id;revision=data.revision;baseXml=xml;
     const url=new URL(location.href);url.searchParams.set('id',data.id);url.searchParams.delete('draft');history.replaceState(null,'',url);
     gfEditorWorkbench.acceptSaved?.(xml,previousId);state.textContent='已保存';msg('协作保存成功');
@@ -167,11 +167,11 @@
    }finally{model.endUpdate();}
    msg('已按判断结果生成两条互斥分支，可在下游继续连接');
   });
-  tool('生成分页循环',()=>{
+  tool('生成分页循环',async()=>{
    const source=graph.getSelectionCell();
    if(!source?.data||source.data.get('shape')!=='pagination')return msg('请选中分页与遍历节点');
    const name=source.data.get('pages-target')||'pages';
-   const url=prompt('列表 URL，使用 {page} 标记页码','https://example.com/list?page={page}');
+   const url=await cfPrompt('列表 URL，使用 {page} 标记页码','https://example.com/list?page={page}');
    if(!url)return;
    if(!url.includes('{page}'))return msg('URL 需要包含 {page}');
    model.beginUpdate();
@@ -193,7 +193,7 @@
      const restore=document.createElement('button');restore.textContent='恢复服务器草稿';
      restore.onclick=async()=>{
       if(draftId!==id())return msg('流程编号已变化，请重新打开同步草稿');
-      if(!gfEditorCanLeave())return;
+      if(!await gfEditorCanLeave())return;
       try{
        await checkIdentity();
        let remote;
@@ -202,7 +202,7 @@
        load(data.xml);box.dialog.close();
        if(remote&&data.revision!==remote.revision){
         baseXml=data.baseXml||'<mxGraphModel><root/></mxGraphModel>';revision=null;
-        chooseMerge(remote);
+        await chooseMerge(remote);
        }else if(remote){baseXml=data.baseXml||remote.xml;revision=remote.revision;}
       }catch(e){msg(e.message);}
      };box.foot.append(restore);
@@ -210,7 +210,7 @@
     const upload=document.createElement('button');upload.textContent='上传本页草稿';
     upload.onclick=async()=>{
      if(draftId!==id())return msg('流程编号已变化，请重新打开同步草稿');
-     if(data.xml&&!confirm('以当前草稿替换服务器草稿？'))return;
+     if(data.xml&&!await cfConfirm('以当前草稿替换服务器草稿？'))return;
      upload.disabled=true;
      try{await checkIdentity();if(draftId!==id())throw Error('流程编号已变化，请重新读取');await api('draft',{key:draftId,xml:editor.getXML(),revision,baseXml,draftRevision:data.draftRevision||''});box.dialog.close();msg('草稿已保存到当前账号，可在其他设备恢复');}
      catch(e){msg(e.message);upload.disabled=false;}
@@ -248,11 +248,11 @@
     box.append(label,remove);overlays.append(box);
    }
   }
-  tool('折叠分组',()=>{
+  tool('折叠分组',async()=>{
    const cells=graph.getSelectionCells().filter(c=>c.isVertex());
    if(cells.length<2)return msg('请先框选至少两个节点');
    if(groups().some(g=>g.ids.some(id=>cells.some(c=>c.id===id))))return msg('节点已经属于分组，请先解除旧分组');
-   const name=prompt('分组名称','节点组');if(!name?.trim())return;
+   const name=await cfPrompt('分组名称','节点组');if(!name?.trim())return;
    const list=groups();list.push({name:name.slice(0,40),ids:cells.map(c=>c.id),collapsed:false});
    model.getRoot().data.set('editor-groups',list);drawGroups();gfEditorWorkbench.markChanged();
   });
@@ -261,15 +261,15 @@
   const requestedExecution=new URLSearchParams(location.search).get('executionId');
   if(requestedExecution&&/^[A-Za-z0-9_-]{1,128}$/.test(requestedExecution)){
    if(id()==='new'){
-    fetch('/crawler/executions/'+encodeURIComponent(requestedExecution)).then(r=>r.json()).then(bean=>{
+    fetch('/crawler/executions/'+encodeURIComponent(requestedExecution)).then(r=>r.json()).then(async bean=>{
      if(bean.code!==1||!bean.data?.flowId)throw Error('此执行不关联已保存流程');
-     if(!gfEditorCanLeave())return;
+     if(!await gfEditorCanLeave())return;
      const url=new URL(location.href);url.searchParams.set('id',bean.data.flowId);location.replace(url);
     }).catch(e=>msg(e.message));
    }else replay(requestedExecution);
   }
   tool('连通检查',async()=>{
-   const network=confirm('将向最多 5 个固定公网 URL 发送 HEAD 请求，不携带凭据。是否检查连通性？');
+   const network=await cfConfirm('将向最多 5 个固定公网 URL 发送 HEAD 请求，不携带凭据。是否检查连通性？');
    try{
     const data=await api('preflight',{xml:editor.getXML(),network}),box=modal('连通检查结果');
     if(!data.checks.length&&!data.expressions?.length)box.body.textContent='当前流程没有固定请求地址，表达式语法检查通过';
@@ -330,7 +330,8 @@
      const parsed=new URL(url);
      if(!/^https?:$/.test(parsed.protocol)||parsed.username||parsed.password)throw Error();
     }catch(e){note.textContent='请填写不含账号密码的 HTTP 或 HTTPS 公网 URL。';return;}
-    if(!confirm('用服务器浏览器访问公开 URL 并执行该网页脚本？不携带个人凭据，采样结果仅静态预览。'))return;
+    if(!await cfConfirm('用服务器浏览器访问公开 URL 并执行该网页脚本？不携带个人凭据，采样结果仅静态预览。'))return;
+    if(!picker.open||urlInput.value.trim()!==url||wait.value.trim()!==waitFor||nativeLoad.disabled)return;
     const request=new AbortController();pending=request;
     dynamic.disabled=nativeLoad.disabled=true;note.textContent='正在使用浏览器渲染公开页面…';
     try{

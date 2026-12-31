@@ -1,3 +1,4 @@
+import {confirmDialog} from '../../../services/dialog';
 import {useEffect, useMemo, useState} from 'react';
 import {Banner, Button, Card, Empty, Input, Modal, Space, Table, Tag, Typography} from '@douyinfe/semi-ui';
 import {IconRefresh, IconSearch} from '@douyinfe/semi-icons';
@@ -64,7 +65,7 @@ export default function DatasourceView(){
         {canConfigure && <a href={'/app/datasource-edit?id='+encodeURIComponent(row.id)}>编辑</a>}
         {canConfigure && <a href={'/app/datasource-schema?id='+encodeURIComponent(row.id)}>表结构</a>}
         {canConfigure&&<Button size="small" disabled={!!op.busy} onClick={()=>void op.run('test',()=>mutate('/datasource/test-saved',undefined,{id:row.id}),'连接检测完成')}>连接测试</Button>}
-        {canConfigure&&<Button size="small" type="danger" disabled={!!op.busy} onClick={()=>{if(confirm('删除数据源 '+row.name+'？系统将检查引用关系。'))void op.run('remove',()=>mutate('/datasource/remove',undefined,{id:row.id}),'数据源已删除')}}>删除</Button>}
+        {canConfigure&&<Button size="small" type="danger" disabled={!!op.busy} onClick={async ()=>{if((await confirmDialog('删除数据源 '+row.name+'？系统将检查引用关系。')))void op.run('remove',()=>mutate('/datasource/remove',undefined,{id:row.id}),'数据源已删除')}}>删除</Button>}
       </Space>
     )},
   ];

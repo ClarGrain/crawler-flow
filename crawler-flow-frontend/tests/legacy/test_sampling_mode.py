@@ -55,6 +55,7 @@ class SamplingModeTest(unittest.TestCase):
 
     def test_dynamic_creates_browser_source(self):
         self.dynamic.click()
+        self.page.locator('.cf-editor-dialog').get_by_role('button',name='确认').click()
         expect(self.page.locator('#ew-html')).to_have_value(re.compile('甲'))
         nodes = self.generate()
         self.assertNotIn('request', [n['shape'] for n in nodes])
@@ -68,6 +69,7 @@ class SamplingModeTest(unittest.TestCase):
         selector = 'article[data-state="ready"]'
         page.locator('#ew-wait-for').fill(selector)
         self.dynamic.click()
+        self.page.locator('.cf-editor-dialog').get_by_role('button',name='确认').click()
         expect(page.locator('#ew-html')).to_have_value(HTML)
         self.assertEqual(self.calls, [{'url': URL, 'waitFor': selector}])
         page.locator('#ew-source-url').fill(URL+'/changed')
@@ -79,6 +81,7 @@ class SamplingModeTest(unittest.TestCase):
 
     def test_static_sample_replaces_dynamic_source(self):
         self.dynamic.click()
+        self.page.locator('.cf-editor-dialog').get_by_role('button',name='确认').click()
         expect(self.page.locator('#ew-html')).to_have_value(HTML)
         self.page.locator('#ew-load-url').click()
         expect(self.page.locator('#ew-sample-mode')).to_contain_text('静态样本')
@@ -91,6 +94,7 @@ class SamplingModeTest(unittest.TestCase):
         page.locator('#ew-html').fill(HTML)
         self.sample['driver'] = 'http'
         self.dynamic.click()
+        self.page.locator('.cf-editor-dialog').get_by_role('button',name='确认').click()
         expect(page.locator('#ew-pick-note')).to_contain_text('动态采样失败')
         expect(page.locator('#ew-html')).to_have_value(HTML)
         page.locator('#ew-source-url').fill('https://user:secret@example.com/')

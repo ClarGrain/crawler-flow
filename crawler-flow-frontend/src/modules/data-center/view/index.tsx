@@ -1,3 +1,4 @@
+import {confirmDialog} from '../../../services/dialog';
 import {useEffect,useMemo,useState} from 'react';
 import {useLocation,useNavigate} from 'react-router-dom';
 import {Banner,Button,Card,Empty,Input,Modal,Pagination,Select,Space,Table,Tag,Typography} from '@douyinfe/semi-ui';
@@ -62,7 +63,7 @@ export default function DataCenterView(){
   const rowsScope=JSON.stringify([flowId,executionId,q,sort,desc,page,pageSize,refresh]);
   const data=loaded?.scope===rowsScope?loaded.data:null;
   useEffect(()=>{setPage(1);setSort('');setDesc(false);setDetail(null);setImage('');setImageError('');setCopyMessage('')},[flowId,executionId]);
-  async function previewImage(url:string){if(!window.confirm('从公网授权目标读取图片进行安全预览？不携带登录凭据，最大 3MB。'))return;setImageError('');try{const {data}=await api.get<Blob>('/crawler/data-center/image',{params:{flowId,url},responseType:'blob'});if(!data.type.startsWith('image/'))throw Error('响应不是可预览图片');setImage(URL.createObjectURL(data))}catch(e){setImageError(fail(e))}}
+  async function previewImage(url:string){if(!(await confirmDialog('从公网授权目标读取图片进行安全预览？不携带登录凭据，最大 3MB。')))return;setImageError('');try{const {data}=await api.get<Blob>('/crawler/data-center/image',{params:{flowId,url},responseType:'blob'});if(!data.type.startsWith('image/'))throw Error('响应不是可预览图片');setImage(URL.createObjectURL(data))}catch(e){setImageError(fail(e))}}
   useEffect(()=>{
     const c=new AbortController();
     setDatasetsLoading(true);setDatasetError('');

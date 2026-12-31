@@ -122,6 +122,7 @@ class VersionsTest(unittest.TestCase):
                 self.open()
                 previous = self.calls.count('/crawler/versions')
                 self.page.get_by_text('回滚到此版', exact=True).click()
+                self.page.locator('.cf-editor-dialog').get_by_role('button',name='确认').click()
                 status = self.page.locator('#version-status')
                 expect(status).to_contain_text('回滚失败')
                 expect(status).not_to_contain_text('undefined')
@@ -129,9 +130,11 @@ class VersionsTest(unittest.TestCase):
                 self.assertEqual(previous, self.calls.count('/crawler/versions'))
                 self.responses['/crawler/version/rollback'] = {'ok': True, 'newVersion': 2}
                 status.get_by_role('button', name='重试').click()
+                self.page.locator('.cf-editor-dialog').get_by_role('button',name='确认').click()
                 expect(status).not_to_be_visible()
-                self.assertEqual(self.alerts[-1], '已回滚到 v1，记为新版本 v2')
-        self.assertTrue(all(message.startswith('已回滚到 v1') for message in self.alerts))
+                expect(self.page.locator('.cf-editor-dialog')).to_contain_text('已回滚到 v1，记为新版本 v2')
+                self.page.locator('.cf-editor-dialog').get_by_role('button',name='知道了').click()
+        self.assertEqual(self.alerts, [])
 
 
 if __name__ == '__main__':

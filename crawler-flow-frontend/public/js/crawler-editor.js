@@ -24,6 +24,14 @@ function CrawlerEditor(options){
 	this.selectedCellListener = options.selectedCellListener || emptyFunction;
 	if(mxClient.isBrowserSupported()){
 		this.editor = new mxEditor();
+  // mxGraph invokes validationAlert synchronously; its return value is ignored.
+  mxUtils.alert = message => { void cfAlert(message); };
+  this.editor.addAction('zoom', async ed => {
+   const value=await cfPrompt('缩放比例（%）', 100*ed.graph.getView().scale);
+   if(value===null)return;
+   const zoom=Number(value)/100;
+   if(Number.isFinite(zoom)&&zoom>0)ed.graph.getView().setScale(zoom);
+  });
 		this.editor.setGraphContainer(options.element);
 		this.graph = this.editor.graph;
 		this.graph.setConnectable(true);

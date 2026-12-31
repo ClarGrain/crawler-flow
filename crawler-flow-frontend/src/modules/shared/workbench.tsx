@@ -79,6 +79,5 @@ export function Metrics({items}:{items:{label:string,value:ReactNode,detail?:Rea
 export function StateTag({enabled}:{enabled:boolean}){return <Tag color={enabled?'green':'grey'}>{enabled?'已启用':'已停用'}</Tag>}
 export const fmtTime=(v:unknown)=>v?String(v).replace('T',' ').slice(0,19):'—';
 export const enabled=(v:unknown)=>v===true||String(v)==='1';
-export const confirmAction=(message:string)=>window.confirm(message);
 export function TextButton({children,onClick,disabled,danger}:{children:ReactNode;onClick:()=>void;disabled?:boolean;danger?:boolean}){return <Button size="small" theme="borderless" type={danger?'danger':'primary'} onClick={onClick} disabled={disabled}>{children}</Button>}
 export function Json({value,onChange}:{value:string;onChange:(v:string)=>void}){return <TextArea value={value} onChange={onChange} rows={7}/>}

@@ -54,8 +54,9 @@ class EditorCompleteTest(unittest.TestCase):
       finally{m.endUpdate();}
       g.setSelectionCells(g.getChildVertices(g.getDefaultParent()).slice(1));
     }""")
-    page.on('dialog',lambda d:d.accept('小组'))
     page.get_by_role('button',name='折叠分组',exact=True).click()
+    page.locator('.cf-editor-dialog').get_by_role('textbox').fill('小组')
+    page.locator('.cf-editor-dialog').get_by_role('button',name='确认').click()
     page.locator('.ec-group button').first.click()
     self.assertEqual(page.evaluate("Object.values(editor.getModel().cells).filter(c=>c.vertex&&!c.visible).length"),2)
     expect(page.locator('#gf-canvas-guide')).to_be_hidden()
@@ -116,8 +117,11 @@ class EditorCompleteTest(unittest.TestCase):
     self.assertEqual(calls,[])
     page.get_by_role('button',name='可视化选字段',exact=True).click()
     page.locator('#ew-source-url').fill('https://example.com/')
-    page.on('dialog',lambda d:d.accept())
     page.get_by_role('button',name='JS 动态页面采样',exact=True).click()
+    page.locator('.cf-editor-dialog').get_by_role('button',name='取消').click()
+    self.assertEqual(calls,[])
+    page.get_by_role('button',name='JS 动态页面采样',exact=True).click()
+    page.locator('.cf-editor-dialog').get_by_role('button',name='确认').click()
     expect(page.locator('#ew-html')).to_have_value('<ul><li>one</li><li>two</li></ul>')
     self.assertEqual(calls,[{'url':'https://example.com/'}])
    finally:browser.close()
