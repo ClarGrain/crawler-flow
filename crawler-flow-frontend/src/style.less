@@ -308,3 +308,22 @@ a:hover { text-decoration:underline; }
   .cf-side nav section+section{margin-top:6px;padding-top:7px;}
   .cf-side nav h3{margin-bottom:5px;}
 }
+
+// Responsive component boundaries shared by native modules and portal-mounted dialogs.
+:where(.native-view,.semi-modal,.semi-sidesheet) :is(.semi-card,.semi-card-header,.semi-card-header-content,.semi-card-header-extra,.semi-card-body,.semi-space,.semi-space-item,.semi-table-wrapper,.semi-table-container,.semi-table-body,.semi-form,.semi-form-field) { min-width:0;max-width:100%; }
+:where(.native-view,.semi-modal,.semi-sidesheet) .semi-card-header-title { min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere; }
+:where(.native-view,.semi-modal,.semi-sidesheet) :is(.semi-card-header,.semi-modal-header) { overflow-wrap:anywhere; }
+:where(.native-view,.semi-modal,.semi-sidesheet) :is(.semi-card-body,.semi-modal-body) > * { min-width:0;max-width:100%; }
+:where(.native-view,.semi-modal,.semi-sidesheet) :is(.semi-table-row-head,.semi-table-row-cell) { word-break:normal;overflow-wrap:normal;white-space:nowrap; }
+:where(.native-view,.semi-modal,.semi-sidesheet) :is(.semi-space,.cf-complete-actions,.cf-native-actions) > .semi-button { flex-shrink:0;max-width:100%; }
+:where(.native-view,.semi-modal,.semi-sidesheet) .semi-button-content { min-width:0;max-width:100%; }
+:where(.native-view,.semi-modal,.semi-sidesheet) .semi-tag { flex-shrink:0;max-width:100%;width:max-content; }
+:where(.native-view,.semi-modal,.semi-sidesheet) .semi-tag-content { white-space:nowrap;word-break:normal;overflow-wrap:normal; }
+:where(.native-view,.semi-modal,.semi-sidesheet) .semi-input-wrapper,:where(.native-view,.semi-modal,.semi-sidesheet) .semi-select { max-width:100%;min-width:0; }
+:where(.native-view,.semi-modal,.semi-sidesheet) .semi-select-selection-text { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.semi-modal .semi-modal-title{min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.semi-modal .semi-modal-body{min-width:0;overflow:auto;overflow-wrap:anywhere}
+.semi-modal .semi-modal-footer{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.semi-modal :is(.cf-complete-field input:not([type=checkbox]),.cf-complete-field select,.cf-complete-field textarea){background:#07131b;color:var(--cf-ink);border:1px solid #2b4552;border-radius:7px;padding:8px 10px;font:inherit;min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+.semi-modal .cf-complete-field input:focus,.semi-modal .cf-complete-field textarea:focus,.semi-modal .cf-complete-field select:focus{border-color:var(--cf-accent);outline:2px solid #51e5dc33}
+:where(.native-view,.semi-modal,.semi-sidesheet) :is(pre,code) { max-width:100%; }

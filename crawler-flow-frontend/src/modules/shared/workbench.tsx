@@ -50,9 +50,16 @@ export function Panel({title,children,actions}:{title?:string;children:ReactNode
 }
 export function Refresh({onClick,loading}:{onClick:()=>void;loading?:boolean}){return <Button icon={<IconRefresh/>} onClick={onClick} loading={loading}>刷新</Button>}
 export function Status({error,message,loading}:{error?:string;message?:string;loading?:boolean}){return <>{error&&<Banner type="danger" description={error} closeIcon={null}/>} {message&&<Banner type="success" description={message} closeIcon={null}/>} {loading&&<Spin tip="正在读取…"/>}</>}
-export function Cell({v}:{v:unknown}){return <>{v==null||v===''?'—':typeof v==='boolean'?(v?'是':'否'):typeof v==='object'?JSON.stringify(v):String(v)}</>}
+function displayText(v:unknown){return v==null||v===''?'—':typeof v==='boolean'?(v?'是':'否'):typeof v==='object'?JSON.stringify(v):String(v)}
+// Identifiers, URLs and JSON must not squeeze neighboring time/status columns into individual characters.
+// The disclosure keeps the whole original value readable/selectable on touch as well as with a mouse.
+export function Cell({v}:{v:unknown}){
+ const text=displayText(v),long=text.length>48||/[\r\n]/.test(text);
+ return long?<details className="cf-cell-detail"><summary title={text}><span>{text}</span><small>全文</small></summary><div className="cf-cell-expanded">{text}</div></details>:<span className="cf-cell-value" title={text}>{text}</span>
+}
+function renderValue(value:ReactNode){return typeof value==='string'||typeof value==='number'?<Cell v={value}/>:value}
 export function Grid({rows,columns,rowKey='id',empty='暂无数据'}:{rows?:Row[];columns:{key:string;label:string;render?:(r:Row)=>ReactNode}[];rowKey?:string;empty?:string}){
- return <div className="cf-complete-table-wrap"><table className="cf-complete-table"><thead><tr>{columns.map(c=><th key={c.key}>{c.label}</th>)}</tr></thead><tbody>{rows?.length?rows.map((r,i)=><tr key={r[rowKey]??i}>{columns.map(c=><td key={c.key}>{c.render?c.render(r):<Cell v={r[c.key]}/>}</td>)}</tr>):<tr><td colSpan={columns.length}><Empty description={empty}/></td></tr>}</tbody></table></div>
+ return <div className="cf-complete-table-wrap"><table className="cf-complete-table"><thead><tr>{columns.map(c=><th key={c.key}>{c.label}</th>)}</tr></thead><tbody>{rows?.length?rows.map((r,i)=><tr key={r[rowKey]??i}>{columns.map(c=><td key={c.key}>{c.render?renderValue(c.render(r)):<Cell v={r[c.key]}/>}</td>)}</tr>):<tr><td colSpan={columns.length}><Empty description={empty}/></td></tr>}</tbody></table></div>
 }
 export function Fields({children}:{children:ReactNode}){return <div className="cf-complete-fields">{children}</div>}
 export function Field({label,children,help}:{label:string;children:ReactNode;help?:string}){return <label className="cf-complete-field"><span>{label}</span>{children}{help&&<small>{help}</small>}</label>}
@@ -60,7 +67,15 @@ export function TextInput({value,onChange,placeholder,type='text',required=false
 export function Choice({value,onChange,options,disabled=false}:{value:string;onChange:(s:string)=>void;options:{value:string,label:string}[];disabled?:boolean}){return <select value={value} onChange={e=>onChange(e.target.value)} disabled={disabled}>{options.map(o=><option value={o.value} key={o.value}>{o.label}</option>)}</select>}
 export function TextArea({value,onChange,rows=4,placeholder}:{value:string;onChange:(s:string)=>void;rows?:number;placeholder?:string}){return <textarea value={value} onChange={e=>onChange(e.target.value)} rows={rows} placeholder={placeholder}/>}
 export function Code({value}:{value:unknown}){return <pre className="cf-complete-code">{typeof value==='string'?value:JSON.stringify(value,null,2)}</pre>}
-export function Metrics({items}:{items:{label:string,value:ReactNode,detail?:ReactNode}[]}){return <div className="cf-complete-metrics">{items.map(x=><article key={x.label}><span>{x.label}</span><strong>{x.value}</strong>{x.detail&&<small>{x.detail}</small>}</article>)}</div>}
+export function MetricValue({value,className=''}:{value:ReactNode;className?:string}){
+ const text=typeof value==='number'||typeof value==='string'?String(value):undefined;
+ const number=text!=null&&/^[-+¥]?\s*\d[\d,.]*(?:\s*(?:%|ms|s|B|KB|MB|GB|TB|行|次|秒|分钟|元))?$/i.test(text);
+ const kind=number&&text!.length<=12?'number':'compact';
+ const name='cf-metric-value cf-metric-'+kind+(className?' '+className:'');
+ const label=<strong className={name} title={text}>{value}</strong>;
+ return text&&text.length>32?<details className="cf-metric-detail"><summary>{label}<small>全文</small></summary><div className="cf-cell-expanded">{text}</div></details>:label
+}
+export function Metrics({items}:{items:{label:string,value:ReactNode,detail?:ReactNode}[]}){return <div className="cf-complete-metrics">{items.map(x=><article key={x.label}><span>{x.label}</span><MetricValue value={x.value}/>{x.detail&&<small>{x.detail}</small>}</article>)}</div>}
 export function StateTag({enabled}:{enabled:boolean}){return <Tag color={enabled?'green':'grey'}>{enabled?'已启用':'已停用'}</Tag>}
 export const fmtTime=(v:unknown)=>v?String(v).replace('T',' ').slice(0,19):'—';
 export const enabled=(v:unknown)=>v===true||String(v)==='1';

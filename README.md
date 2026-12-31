@@ -17,6 +17,8 @@
 | [![任务中心](docs/images/react/tasks.webp)](docs/images/react/tasks.webp) | [![调度日历](docs/images/react/scheduler.webp)](docs/images/react/scheduler.webp) |
 | **运行记录** | **流程编辑器 · mxGraph** |
 | [![运行记录](docs/images/react/executions.webp)](docs/images/react/executions.webp) | [![流程编辑器](docs/images/react/editor.webp)](docs/images/react/editor.webp) |
+| **运行详情 · 紧凑抽屉** | **请求日志 · 双栏** |
+| [![运行详情](docs/images/react/execution-detail.webp)](docs/images/react/execution-detail.webp) | [![请求日志](docs/images/react/execution-requests.webp)](docs/images/react/execution-requests.webp) |
 
 ### 完整工作台与迁移边界
 

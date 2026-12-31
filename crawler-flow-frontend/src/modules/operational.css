@@ -57,3 +57,22 @@
 .cf-native-muted{margin:5px 0;color:var(--cf-muted)}
 .cf-native-table .semi-table-container>table{min-width:620px}
 @media(max-width:700px){.cf-native-page{gap:12px}.cf-native-metric,.cf-native-metrics>.semi-card{min-height:78px}.cf-native-number{font-size:24px}.cf-native-filter{gap:8px}.cf-native-page>.cf-native-filter{padding:10px}}
+/* Let the table scroll as a single intentional region instead of wrapping method,
+   duration and timestamps to narrow columns. Descriptions can opt into multiline. */
+.cf-native-table,.cf-native-section,.cf-native-actions,.cf-native-filter,
+.cf-native-filter label,.cf-native-metrics,.cf-native-metrics .semi-card-body{min-width:0;max-width:100%}
+.cf-native-table .semi-table-container>table{width:max-content;min-width:100%;table-layout:auto!important}
+.cf-native-table .semi-table-row-cell,.cf-native-table .semi-table-row-head{white-space:nowrap;word-break:normal;overflow-wrap:normal}
+.cf-native-table .semi-table-row-cell>.cf-native-actions{max-width:320px;min-width:145px}
+.cf-native-table .semi-table-row-cell>.cf-native-details{max-width:420px}
+.cf-native-table .semi-table-row-cell>.cf-native-details .cf-native-actions{max-width:420px}
+.cf-native-table .semi-table-row-cell>.cf-native-details .cf-native-link{max-width:280px;white-space:normal;overflow-wrap:anywhere;display:inline-block}
+.cf-native-table .semi-table-row-cell>strong{max-width:290px;display:inline-block;white-space:normal;overflow-wrap:anywhere}
+.cf-native-number{display:block;white-space:nowrap;word-break:normal;overflow-wrap:normal;max-width:100%}
+.cf-native-number:not(.cf-metric-value){font-size:clamp(17px,2.2vw,27px);overflow:hidden;text-overflow:ellipsis}
+.cf-native-metrics{grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr))}
+.cf-native-filter :is(input,select,.semi-select,.semi-input-wrapper){max-width:100%;min-width:0}
+.cf-native-details .cf-native-muted{white-space:normal;overflow-wrap:anywhere}
+.cf-native-link,.cf-native-pre{min-width:0;max-width:100%}
+.cf-inline-value{display:inline-block;white-space:nowrap;word-break:normal;overflow-wrap:normal;letter-spacing:0;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.cf-native-metrics{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}.cf-native-number.cf-metric-number{font-size:22px}.cf-native-number.cf-metric-compact{font-size:14px}}

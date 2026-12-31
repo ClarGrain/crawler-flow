@@ -60,6 +60,10 @@ jobs:
         run: python tests/test_react_smoke.py
       - name: Visual and responsive parity regression
         run: python tests/test_visual_parity.py
+      - name: Detailed execution inspector regression
+        run: python tests/test_execution_detail_parity.py
+      - name: Global responsive layout audit
+        run: python tests/test_layout_audit.py
       - name: Business field and action parity regression
         run: python tests/test_business_parity.py
       - name: Legacy browser compatibility regression
