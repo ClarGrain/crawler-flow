@@ -349,6 +349,91 @@ class ReactSmoke(unittest.TestCase):
         expect(self.page.get_by_role("button",name="任务中心",exact=True)).to_be_visible()
         self.assertEqual(self.errors,[])
 
+    def test_data_center_live_successful_batch_follow(self):
+        # Exercise a full 120-second browser clock advance without calling real market endpoints.
+        def batch(id,minute,status="SUCCESS",saved=10,trigger="CRON"):
+            return {"id":id,"status":status,"startTime":"2026-12-31 13:"+minute+":00","savedRows":saved,"outputCount":10,"triggerType":trigger}
+        old=batch("old","00")
+        first=batch("first","02")
+        second=batch("second","04")
+        failed=batch("failed","06","FAILED",10)
+        trial=batch("trial","07","SUCCESS",10,"TEST")
+        empty=batch("empty","08","SUCCESS",0)
+        self.live_batches=[first,old]
+        self.live_bad_rows=False
+        self.live_calls=[]
+        def live_serve(route):
+            url=urlsplit(route.request.url)
+            if url.hostname!="127.0.0.1" or route.request.method!="GET":
+                return self.serve(route)
+            if url.path=="/crawler/data-center/executions":
+                self.live_calls.append(("batches",None))
+                return route.fulfill(json={"code":1,"data":self.live_batches})
+            if url.path=="/crawler/data-center/rows":
+                params=parse_qs(url.query)
+                id=params.get("executionId",["all"])[0]
+                self.live_calls.append(("rows",id))
+                if self.live_bad_rows:
+                    return route.fulfill(status=500,json={"code":0,"message":"离线模拟读取错误"})
+                rows=[{"概念":"离线概念","采集时间":"2026-12-31 13:04:01","涨跌额(元)":"-0.50","行情状态":"收盘","热榜涨跌幅(%)":"—","股票名称":"离线样例-"+id,"现价(元)":"12.34","股票代码":"000001","排名变化":"2","热度值":"123456","涨跌幅(%)":"+1.25%","行情时间":"2026-12-31 13:04:00","热度排名":"1"}]
+                return route.fulfill(json={"code":1,"data":{"rows":rows,"total":1,"savedRows":10,"fields":list(rows[0]),"page":1,"pageSize":50,"serverSide":True}})
+            return self.serve(route)
+        self.page.unroute("**/*")
+        self.page.route("**/*",live_serve)
+        self.page.clock.install()
+        self.page.add_init_script("localStorage.setItem('gf-data-columns-demo-flow',JSON.stringify(['概念']))")
+        self.visit("data-center?flowId=demo-flow&live=1")
+        expect(self.page.get_by_text("离线样例-first",exact=True)).to_be_visible()
+        table=self.page.locator(".cf-live-market-table")
+        expect(table).to_be_visible()
+        expected=["序号","热度排名","股票代码","股票名称","现价(元)","涨跌幅(%)","热度值","排名变化","行情时间","行情状态","采集时间","涨跌额(元)","热榜涨跌幅(%)","操作"]
+        self.assertEqual(table.locator("thead th").all_inner_texts(),expected)
+        sizes=table.locator("thead th").evaluate_all("els=>els.map(e=>e.getBoundingClientRect().width)")
+        self.assertLessEqual(sum(sizes[:6]),650)
+        self.assertGreaterEqual(min(sizes[1:6]),85)
+        expect(table.get_by_text("000001",exact=True)).to_be_visible()
+        self.assertEqual(table.get_by_text("+1.25%",exact=True).evaluate("e=>getComputedStyle(e).color"),"rgb(255, 130, 137)")
+        self.assertEqual(table.get_by_text("-0.50",exact=True).evaluate("e=>getComputedStyle(e).color"),"rgb(102, 210, 163)")
+        self.assertNotIn(table.get_by_text("—",exact=True).evaluate("e=>getComputedStyle(e).color"),["rgb(255, 130, 137)","rgb(102, 210, 163)"])
+        self.assertEqual(table.get_by_text("000001",exact=True).evaluate("e=>getComputedStyle(e).whiteSpace"),"nowrap")
+        expect(self.page.get_by_role("button",name="暂停实时刷新",exact=True)).to_be_visible()
+        expect(self.page.get_by_text("上次成功刷新",exact=True)).to_be_visible()
+        expect(self.page.get_by_text("当前成功批次开始时间",exact=True)).to_be_visible()
+        self.assertNotIn(("rows","all"),self.live_calls)
+        self.assertEqual(self.live_calls.count(("batches",None)),1)
+        self.live_batches=[second,first,old]
+        self.page.clock.fast_forward(120100)
+        expect(self.page.get_by_text("离线样例-second",exact=True)).to_be_visible()
+        expect(self.page.get_by_text("离线样例-first",exact=True)).to_have_count(0)
+        self.assertEqual(self.live_calls.count(("batches",None)),2)
+        self.live_batches=[empty,trial,failed,second,first,old]
+        self.page.clock.fast_forward(120100)
+        expect(self.page.get_by_text("最新正式运行：成功 · 2026-12-31 13:08:00 · 已存 0 行；当前显示最近已落库的成功批次。",exact=True)).to_be_visible()
+        expect(self.page.get_by_text("离线样例-second",exact=True)).to_be_visible()
+        self.assertFalse(any(id in ("empty","trial","failed") for _,id in self.live_calls))
+        self.live_bad_rows=True
+        self.page.clock.fast_forward(120100)
+        expect(self.page.get_by_text("离线模拟读取错误；未替换上次有效数据。",exact=True)).to_be_visible()
+        expect(self.page.get_by_text("离线样例-second",exact=True)).to_be_visible()
+        self.live_bad_rows=False
+        if self.page.locator(".cf-shell:not(.collapsed)").count():
+            self.page.get_by_role("button",name="切换菜单",exact=True).click()
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+        # Selecting an actual historical batch exits the live query, and timer is cancelled.
+        picker=self.page.locator(".semi-select").filter(has_text="2026-12-31 13:04:00")
+        picker.click()
+        self.page.get_by_text("2026-12-31 13:00:00 · 成功 · 已存 10 行（输出 10 行）",exact=True).click()
+        expect(self.page.get_by_text("离线样例-old",exact=True)).to_be_visible()
+        expect(self.page.locator(".cf-live-market-table")).to_have_count(0)
+        self.assertNotIn("live",parse_qs(urlsplit(self.page.url).query))
+        self.assertEqual(parse_qs(urlsplit(self.page.url).query).get("executionId"),["old"])
+        calls=len(self.live_calls)
+        self.page.clock.fast_forward(240100)
+        self.assertEqual(len(self.live_calls),calls)
+        expect(self.page.get_by_role("button",name="实时监控",exact=True)).to_be_visible()
+        self.assertEqual(self.errors,[])
+
     def test_role_and_auth(self):
         self.role="viewer"
         self.visit("users")
