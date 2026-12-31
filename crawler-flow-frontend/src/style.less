@@ -219,3 +219,92 @@ a:hover { text-decoration:underline; }
 .semi-table-row-cell .semi-button-primary.semi-button-light:hover { background:#1e424b; color:var(--cf-accent); }
 .semi-table-row-cell .semi-button-danger.semi-button-light { background:transparent; border-color:transparent; color:#ffaaa3; }
 .semi-table-row-cell .semi-button-danger.semi-button-light:hover { background:#442f35; }
+
+// Restore the compact original workbench rhythm: expressive module icons, a single
+// top rail, deep ink background and room for real data instead of excessive cards.
+:root {
+  --cf-bg:#050e15; --cf-panel:#0b1921; --cf-panel-raised:#10252e; --cf-line:#20343f;
+  --cf-line-subtle:#1b303a; --cf-muted:#94aebc; --cf-ink:#f1fbff; --cf-radius:11px;
+  --cf-shadow:0 2px 6px #0001; --cf-page-gap:clamp(18px,2.15vw,32px);
+}
+.cf-shell { grid-template-columns:196px minmax(0,1fr); }
+.cf-shell.collapsed { grid-template-columns:0 minmax(0,1fr); }
+.cf-side { padding:0 12px 0; gap:0; background:#0a151d; }
+.cf-logo { height:64px; margin:0 -12px; padding:0 18px; gap:8px; border-bottom:1px solid var(--cf-line); font-size:20px; letter-spacing:-.045em; }
+.cf-logo img { width:33px; height:34px; }
+.cf-logo b { color:var(--cf-accent); font-weight:inherit; }
+.cf-side nav { padding:14px 0 13px; scrollbar-gutter:auto; }
+.cf-side nav section+section { margin-top:8px; padding-top:9px; }
+.cf-side nav h3 { font-size:11px; margin:0 0 7px; padding:2px 12px; color:#91aebc; font-weight:500; letter-spacing:.08em; }
+.cf-side nav button { justify-content:flex-start; min-height:35px; margin:1px 0; padding:6px 11px 6px 13px; gap:11px; color:#c1d6df; font-size:13.5px; border:0; white-space:nowrap; }
+.cf-side nav button > .semi-icon { color:inherit; flex:none; font-size:17px; }
+.cf-side nav button.active { background:linear-gradient(100deg,#0b333a,#0b282d); color:var(--cf-ink); }
+.cf-side nav button.active::before { top:6px; bottom:6px; width:2px; }
+.cf-body { background:radial-gradient(ellipse at 30% 0,#1065750a,transparent 42%),var(--cf-bg); }
+.cf-header { height:64px; flex:none; padding:0 20px 0 14px; min-height:64px; gap:8px; background:#0a151d; flex-wrap:nowrap; }
+.cf-header > .semi-button,.cf-alert-shortcut > .semi-button { width:34px; min-width:34px; height:34px; min-height:34px; background:transparent; border:1px solid transparent; color:var(--cf-muted); }
+.cf-header > .semi-button:first-child { border-color:transparent; background:transparent; }
+.cf-header > .semi-button:hover,.cf-alert-shortcut > .semi-button:hover { background:#0b333a; color:var(--cf-accent); }
+.cf-current-route { position:relative; display:flex; align-items:center; height:100%; padding:0 12px; color:var(--cf-ink); font-size:13px; font-weight:650; white-space:nowrap; }
+.cf-current-route::after { content:""; position:absolute; left:10px; right:10px; bottom:0; height:2px; background:var(--cf-accent); box-shadow:0 -1px 12px #168eaf; }
+.cf-alert-shortcut { position:relative; display:inline-flex; }
+.cf-alert-shortcut.has-alert::after { position:absolute; right:5px; top:5px; content:""; width:6px; height:6px; border-radius:50%; background:#ff9e95; box-shadow:0 0 7px #ff9e95; pointer-events:none; }
+.cf-avatar { display:grid; flex:none; place-items:center; width:30px; height:30px; border-radius:50%; font-weight:650; color:var(--cf-accent); background:#0b333a; }
+.cf-header .cf-header-user { color:#c7dfe8; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.cf-menu-scrim { display:none; }
+.cf-search-results { display:grid; gap:3px; margin-top:12px; }
+.cf-search-results button { display:flex; align-items:center; gap:10px; width:100%; min-height:37px; padding:6px 10px; border:0; background:transparent; color:var(--cf-ink); text-align:left; border-radius:6px; cursor:pointer; }
+.cf-search-results button:hover,.cf-search-results button:focus-visible { background:#0b333a; color:var(--cf-accent); }
+.cf-search-results button small { margin-left:auto; color:var(--cf-muted); font-size:11px; }
+.cf-search-results p { color:var(--cf-muted); margin:14px 4px; }
+.native-view { padding-top:22px; }
+.native-view > .space-y-4 { gap:16px; }
+.native-view > .space-y-4 > .flex:first-child { padding:2px 0 6px; }
+.native-view > .space-y-4 > .flex:first-child h3,.cf-native-title,.cf-workflow-head h3,.cf-complete-header h1,.cf-complete-header h3 { position:relative; padding-left:13px; font-size:24px !important; line-height:1.3; letter-spacing:-.025em; }
+.native-view > .space-y-4 > .flex:first-child h3::before,.cf-native-title::before,.cf-workflow-head h3::before,.cf-complete-header h1::before,.cf-complete-header h3::before { content:""; position:absolute; left:0; top:.22em; bottom:.18em; width:2px; border-radius:2px; background:var(--cf-accent); box-shadow:0 0 10px #51e5dc6b; }
+.native-view > .space-y-4 > .flex:first-child .semi-typography { display:block; }
+.semi-card-header { min-height:50px; padding:12px 16px !important; }
+.semi-card-body { padding:14px 16px !important; }
+.semi-card .semi-card { background:#10252e !important; }
+.semi-table-thead > .semi-table-row > .semi-table-row-head { padding:10px 11px !important; background:#10252e; color:#a8c4ce; font-size:12px; }
+.semi-table-tbody > .semi-table-row > .semi-table-row-cell { padding:11px 11px !important; color:#c7dfe8; }
+.semi-table-tbody > .semi-table-row:nth-child(even) > .semi-table-row-cell { background:#0e2029; }
+.semi-table-tbody > .semi-table-row:hover > .semi-table-row-cell { background:#102b35; }
+.semi-button-primary.semi-button-light { background:#10252e; border:1px solid var(--cf-line); color:#c7dfe8; }
+.semi-button-primary.semi-button-light:hover { background:#102b35; color:var(--cf-accent); }
+.semi-button-primary.semi-button-solid { background:var(--cf-accent); color:#05201f; }
+.semi-button-primary.semi-button-solid:hover { background:#79eee7; }
+.semi-button-size-small { min-height:28px; }
+.semi-tag-grey { background:#192e38;color:#abbdc6; }
+.semi-input-wrapper,.semi-select,.semi-input-number,.semi-input-textarea-wrapper { background:#07131b; border-color:#2b4552; }
+.cf-editor-main.native-view { padding:0; overflow:hidden; }
+@media(max-width:1100px){
+  .cf-shell { grid-template-columns:186px minmax(0,1fr); }
+  .cf-shell.collapsed { grid-template-columns:0 minmax(0,1fr); }
+}
+@media(max-width:899px){
+  .cf-shell,.cf-shell.collapsed{grid-template-columns:minmax(0,1fr)}
+  .cf-side { width:min(76vw,240px); z-index:102; padding:0 12px; }
+  .cf-shell:not(.collapsed) .cf-header > .semi-button:first-child{position:relative;left:auto;top:auto;box-shadow:none;z-index:auto}
+  .cf-menu-scrim { display:block; position:fixed; inset:0; z-index:101; border:0; background:#020a1099; }
+  .cf-header { height:58px; min-height:58px; padding:0 12px; gap:5px; }
+  .cf-header .cf-header-user { display:none; }
+  .cf-logo { height:58px; }
+}
+@media(max-width:560px){
+  :root{--cf-page-gap:12px}
+  .cf-header{height:54px;min-height:54px;padding:0 9px;gap:3px;}
+  .cf-header > .semi-button,.cf-alert-shortcut > .semi-button{width:31px;min-width:31px;height:31px;min-height:31px;padding:0}
+  .cf-current-route{padding:0 8px;font-size:12px}
+  .cf-current-route::after{left:8px;right:8px;}
+  .cf-avatar{display:none}
+  .native-view{padding-top:14px}
+  .semi-card-header{min-height:44px;padding:10px 12px!important}
+  .semi-card-body{padding:12px!important}
+}
+// Keep all commonly used modules in the first laptop-height viewport, with scrolling for the rest.
+@media(min-width:900px) and (max-height:1080px){
+  .cf-side nav button{min-height:32px;padding-block:5px;}
+  .cf-side nav section+section{margin-top:6px;padding-top:7px;}
+  .cf-side nav h3{margin-bottom:5px;}
+}

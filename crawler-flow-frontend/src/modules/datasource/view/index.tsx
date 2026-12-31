@@ -96,6 +96,7 @@ export default function DatasourceView(){
           <div><Text strong>连接状态：</Text><Tag color={usage.health.status==='OK'?'green':usage.health.status==='FAILED'?'red':'grey'}>{usage.health.status==='OK'?'正常':usage.health.status==='FAILED'?'异常':'未检测'}</Tag></div>
           <div>最近检测：{usage.health.checkedAt ? typeof usage.health.checkedAt==='number'?new Date(usage.health.checkedAt).toLocaleString():usage.health.checkedAt : '无'}{usage.health.durationMs!=null&&' · '+usage.health.durationMs+' ms'}</div>
           <div>自动检查：{usage.health.automatic==='1'?'已启用（每 '+(usage.health.checkMinutes??15)+' 分钟）':'未启用'}</div>
+          {usage.health.failureCount!=null&&<div>连续失败：{usage.health.failureCount} 次</div>}
           {usage.health.lastError&&<Banner type="warning" closeIcon={null} description={usage.health.lastError}/>}
           <Title heading={6}>引用流程 ({usage.usageCount})</Title>
           {!usage.flows?.length&&<Text type="secondary">当前租户没有引用流程。</Text>}

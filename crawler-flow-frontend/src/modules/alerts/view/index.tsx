@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react';
 import {Banner,Button,Card,Empty,Input,Modal,Pagination,Select,Space,Table,Tag,Toast,Typography} from '@douyinfe/semi-ui';
 import {IconRefresh,IconSearch} from '@douyinfe/semi-icons';
 import {api} from '../../../services/api';
+import {useResource,fmtTime,type Row} from '../../shared/workbench';
 import {AlertTools} from './AlertTools';
 import {useAuthStore} from '../../../stores/auth';
 interface Envelope<T>{code:number;message?:string;data:T}
@@ -28,6 +29,7 @@ export default function AlertView(){
   const [summaryError,setSummaryError]=useState(''),[rulesError,setRulesError]=useState(''),[recordsError,setRecordsError]=useState('');
   const [delivery,setDelivery]=useState<AlertRecord|null>(null),[deliveryInfo,setDeliveryInfo]=useState<Delivery|null>(null);
   const [deliveryError,setDeliveryError]=useState(''),[deliveryLoading,setDeliveryLoading]=useState(false);
+  const flows=useResource<Row[]>('/crawler/other'),owners=useResource<Row[]>(records.length?'/alerts/records/owners?'+new URLSearchParams(records.map(r=>['ids',String(r.id)])).toString():undefined);
   const [action,setAction]=useState<{kind:'ack'|'resolve';record:AlertRecord}|null>(null),[note,setNote]=useState(''),[saving,setSaving]=useState(false);
   useEffect(()=>{
     const c=new AbortController();setSummaryLoading(true);setSummaryError('');setRulesError('');
@@ -41,7 +43,9 @@ export default function AlertView(){
   useEffect(()=>{
     const c=new AbortController();setRecordsLoading(true);setRecordsError('');
     api.get<Page<AlertRecord>>('/alerts/records',{params:{status:status||undefined,page,limit:size},signal:c.signal}).then(({data})=>{
-      if(!c.signal.aborted){setRecords(data.content);setTotal(data.totalElements);}
+      if(c.signal.aborted)return;
+      if(!Array.isArray(data?.content)||!Number.isFinite(data?.totalElements))throw Error("告警记录响应格式异常，请刷新重试");
+      setRecords(data.content);setTotal(data.totalElements);
     }).catch(e=>{if(!c.signal.aborted){setRecords([]);setTotal(0);setRecordsError(errorMessage(e));}})
       .finally(()=>{if(!c.signal.aborted)setRecordsLoading(false);});
     return ()=>c.abort();
@@ -72,6 +76,7 @@ export default function AlertView(){
     {title:'规则 / 流程',dataIndex:'ruleName',width:190,render:(v:string,row:AlertRecord)=><div><Text strong>{text(v)}</Text><div><Text type="secondary">{row.flowName||'—'}</Text></div></div>},
     {title:'告警内容',dataIndex:'message',width:300,render:(v:string)=><div style={{whiteSpace:'normal',overflowWrap:'anywhere'}}>{text(v)}</div>},
     {title:'状态',dataIndex:'status',width:110,render:(v:string)=><Tag color={v==='OPEN'?'red':v==='ACK'?'orange':v==='RESOLVED'?'green':'grey'}>{states[v]||v}</Tag>},
+    {title:'负责人',dataIndex:'owner',width:150,render:(_:unknown,row:AlertRecord)=>{const owner=owners.data?.find(x=>x.alert_id===row.id);return <>{owner?.assignee??'未指派'}{owner?.assigned_at&&<div><Text type="secondary">{fmtTime(owner.assigned_at)}</Text></div>}</>}},
     {title:'通知投递',dataIndex:'notified',width:110,render:(v:string)=><Tag color={v==='1'?'green':'grey'}>{v==='1'?'已通知':'未通知'}</Tag>},
     {title:'操作',dataIndex:'id',width:230,render:(_:string,row:AlertRecord)=><Space wrap>
       <Button theme="borderless" size="small" onClick={()=>setDelivery(row)}>投递详情</Button>
@@ -82,10 +87,10 @@ export default function AlertView(){
   const ruleList=rules.filter(r=>!ruleQuery.trim()||[r.name,r.type,types[r.type],r.flowId].some(x=>x?.toLowerCase().includes(ruleQuery.trim().toLowerCase())));
   const ruleColumns=[
     {title:'规则名称',dataIndex:'name',width:180,render:(v:string)=><Text strong>{v}</Text>},
-    {title:'适用流程',dataIndex:'flowId',width:155,render:(v:string)=>v||'全部流程'},
+    {title:'适用流程',dataIndex:'flowId',width:155,render:(v:string)=>v?(flows.data?.find(r=>r.id===v)?.name??'流程 #'+v):'全部流程'},
     {title:'类型',dataIndex:'type',width:170,render:(v:string)=>types[v]||v},
-    {title:'阈值',dataIndex:'threshold',width:110,render:text},
-    {title:'窗口 / 冷却',dataIndex:'windowMinutes',width:165,render:(v:number,row:Rule)=><div>{text(v)} 分钟 / {text(row.cooldownMinutes)} 分钟</div>},
+    {title:'阈值',dataIndex:'threshold',width:110,render:(v:number,r:Rule)=>v==null?'—':r.type==='FAILURE_RATE'?(v<=1?v*100:v)+'%':r.type==='SLOW_EXECUTION'?v+' ms':String(v)},
+    {title:'窗口 / 最少样本 / 冷却',dataIndex:'windowMinutes',width:220,render:(v:number,row:Rule)=><div>{text(v)} 分钟 / {text(row.minSamples)} 次 / {text(row.cooldownMinutes)} 分钟</div>},
     {title:'通知',dataIndex:'webhookUrl',width:100,render:(url:string)=>url?'已配置':'未配置'},
     {title:'状态',dataIndex:'enabled',width:100,render:(v:string)=><Tag color={v==='1'?'green':'grey'}>{v==='1'?'已启用':'未启用'}</Tag>},
   ];
@@ -96,9 +101,10 @@ export default function AlertView(){
     </div>
 
     {summaryError&&<Banner type="danger" closeIcon={null} description={summaryError}/>}
-    <div className="grid gap-3 grid-cols-2 md:grid-cols-3">
+    <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
       <Card bodyStyle={{padding:'18px'}}><Text type="secondary">未处理告警</Text><Title heading={2}>{summary?summary.openCount:'—'}</Title></Card>
       <Card bodyStyle={{padding:'18px'}}><Text type="secondary">今日告警</Text><Title heading={2}>{summary?summary.todayCount:'—'}</Title></Card>
+      <Card bodyStyle={{padding:'18px'}}><Text type="secondary">告警规则</Text><Title heading={2}>{rulesError?'—':rules.length}</Title></Card>
       <Card bodyStyle={{padding:'18px'}}><Text type="secondary">已启用规则</Text><Title heading={2}>{rulesError?'—':rules.filter(r=>r.enabled==='1').length}</Title></Card>
     </div>
     <Card title="告警记录" headerLine={false} headerExtraContent={<Text type="secondary">共 {total} 条</Text>}>
@@ -116,7 +122,7 @@ export default function AlertView(){
       <Input value={ruleQuery} onChange={setRuleQuery} showClear prefix={<IconSearch/>} placeholder="搜索规则名称或类型" style={{maxWidth:300,marginBottom:16}}/>
       <Table columns={ruleColumns} dataSource={ruleList} rowKey="id" loading={summaryLoading} pagination={{pageSize:20}} scroll={{x:980}} empty={<Empty description="暂无匹配规则"/>}/>
     </Card>
-    <AlertTools rules={rules} records={records} canRule={canRule} canResolve={canResolve} onRefresh={()=>setRefresh(v=>v+1)}/>
+    <AlertTools rules={rules} records={records} owners={owners}  canRule={canRule} canResolve={canResolve} onRefresh={()=>setRefresh(v=>v+1)}/>
     <Modal visible={!!delivery} title="通知投递与处理记录" width={620} onCancel={()=>setDelivery(null)} footer={<Button onClick={()=>setDelivery(null)}>关闭</Button>}>
       {deliveryLoading&&<Text type="secondary">正在读取详细记录…</Text>}
       {deliveryError&&<Banner type="danger" closeIcon={null} description={deliveryError}/>}

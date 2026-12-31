@@ -58,6 +58,10 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: React browser smoke (offline fixtures)
         run: python tests/test_react_smoke.py
+      - name: Visual and responsive parity regression
+        run: python tests/test_visual_parity.py
+      - name: Business field and action parity regression
+        run: python tests/test_business_parity.py
       - name: Legacy browser compatibility regression
         run: |
           for test in tests/legacy/test_*.py; do

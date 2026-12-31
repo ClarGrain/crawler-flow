@@ -39,6 +39,18 @@ def graph(value):
     return ET.tostring(model, encoding="unicode")
 
 
+def wide_graph(name, marker, last_value):
+    """Two safe nodes; all 16 columns are produced by the real execution engine."""
+    root = ET.fromstring(graph(marker))
+    flow = root.find("./root/mxCell[@id='0']/JsonProperty")
+    flow.text = json.dumps({"flowName": name, "threadCount": "1"})
+    output = root.find("./root/mxCell[@id='3']/JsonProperty")
+    names = ["marker"] + [f"field_{i:02d}" for i in range(1, 16)]
+    values = [marker] + [str(i) for i in range(1, 15)] + [str(last_value)]
+    output.text = json.dumps({"shape": "output", "output-name": names, "output-value": values})
+    return ET.tostring(root, encoding="unicode")
+
+
 class LiveAcceptance(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -257,6 +269,171 @@ class LiveAcceptance(unittest.TestCase):
         self.call(admin, "/auth/logout", method="POST")
         self.call(admin, "/auth/me", status=401)
         print("[PASS] archive/restore, session revocation and logout")
+
+    def wait_execution(self, ctx, execution):
+        deadline = time.monotonic() + 60
+        while True:
+            row = self.call(ctx, "/crawler/executions/" + execution)
+            if row["status"] not in ("QUEUED", "RUNNING", "PAUSED"):
+                self.assertEqual(row["status"], "SUCCESS", row)
+                return row
+            self.assertLess(time.monotonic(), deadline, "execution timed out")
+            time.sleep(.3)
+
+    def test_complete_data_lifecycle(self):
+        # A second fresh workflow produces wide rows in two distinct real execution batches.
+        # No seeded flows, external fetching or fabricated API fixtures.
+        admin = self.context()
+        page = self.login_ui(admin, "admin", PASSWORD)
+        name = MARK + "-wide"
+        marker = name + "-row"
+        before_xml = wide_graph(name, marker, 100)
+        created = self.call(admin, "/crawler/editor/save", method="POST",
+                            body={"name": name, "xml": before_xml, "revision": ""})
+        flow = created["id"]
+        self.assertFalse(created["conflict"])
+        exe = self.call(admin, "/crawler/run", method="POST", params={"id": flow})["executionId"]
+        self.assertEqual(self.wait_execution(admin, exe)["outputCount"], 1)
+        rev = self.call(admin, "/crawler/editor/revision", params={"id": flow})["revision"]
+        saved = self.call(admin, "/crawler/editor/save", method="POST",
+                          body={"id": flow, "name": name, "xml": wide_graph(name, marker, 200), "revision": rev})
+        self.assertFalse(saved["conflict"])
+        second = self.call(admin, "/crawler/run", method="POST", params={"id": flow})["executionId"]
+        self.assertNotEqual(exe, second)
+        record = self.wait_execution(admin, second)
+        self.assertEqual(record["outputCount"], 1)
+        self.assertEqual(record["savedCount"], 1)
+        fields = {"marker"} | {f"field_{i:02d}" for i in range(1, 16)}
+        for execution, last in [(exe, "100"), (second, "200")]:
+            data = self.call(admin, "/crawler/data-center/rows", params={"flowId": flow, "executionId": execution})
+            self.assertEqual(data["total"], 1)
+            self.assertEqual(set(data["fields"]), fields)
+            self.assertEqual(set(data["rows"][0]), fields)
+            self.assertEqual(data["rows"][0]["marker"], marker)
+            self.assertEqual(str(data["rows"][0]["field_15"]), last)
+        ds = next(x for x in self.call(admin, "/crawler/data-center/datasets") if x["id"] == flow)
+        self.assertEqual(ds["savedRows"], 2)
+        self.assertEqual(ds["batches"], 2)
+        self.assertGreater(ds["dataBytes"], 0)
+        self.visit(page, "data-center", "/crawler/data-center/datasets", "?flowId="+flow+"&executionId="+second)
+        expect(page.get_by_role("columnheader", name="field_15", exact=False).first).to_be_visible(timeout=20000)
+        expect(page.get_by_text(marker, exact=True).first).to_be_visible()
+        # Batch comparison must return the precise field change, not just a success banner.
+        diff = self.call(admin, "/crawler/data-center/compare",
+                         params={"flowId":flow,"before":exe,"after":second,"key":"marker"})
+        self.assertEqual(diff["changedTotal"], 1)
+        self.assertEqual(diff["addedTotal"], 0)
+        self.assertEqual(diff["removedTotal"], 0)
+        self.assertEqual(diff["unchanged"], 0)
+        self.assertIn("field_15", json.dumps(diff["changed"]))
+        self.assertIn("100", json.dumps(diff["changed"]))
+        self.assertIn("200", json.dumps(diff["changed"]))
+        rule = {"flowId":flow,"executionId":second,"required":"marker","numeric":"field_15","min":1,
+                "rangeField":"field_15","minValue":0,"maxValue":1000,"action":"report"}
+        good = self.call(admin, "/crawler/data-center/validate", method="POST", body=rule)
+        self.assertTrue(good["passed"])
+        self.assertEqual(good["savedRows"], 1)
+        bad = self.call(admin, "/crawler/data-center/validate", method="POST", body={**rule,"min":2})
+        self.assertFalse(bad["passed"])
+        self.assertTrue(bad["issues"])
+        # Real filtered asynchronous export and signed download.
+        task = self.call(admin, "/crawler/export-tasks", method="POST",
+                         body={"flowId":flow,"executionId":second,"format":"csv","columns":["marker","field_15"],"q":marker})
+        deadline = time.monotonic() + 60
+        while task["status"] not in ("DONE","FAILED"):
+            self.assertLess(time.monotonic(), deadline, "export timed out")
+            time.sleep(.3)
+            task = self.call(admin, "/crawler/export-tasks/"+task["id"])
+        self.assertEqual(task["status"], "DONE")
+        self.assertEqual(task["rowCount"], 1)
+        csv = self.call(admin, task["downloadUrl"])
+        self.assertIn(marker,csv)
+        self.assertIn("field_15",csv)
+        self.assertIn("200",csv)
+        self.assertNotIn("field_01",csv)
+        # Safe trial results must remain isolated until explicit promotion.
+        trial = self.call(admin, "/crawler/run-params", method="POST",
+                          body={"id":flow,"params":{},"limit":1,"trial":True,"async":False})
+        trial_id = trial["trialId"]
+        temp = self.call(admin, "/crawler/trials/"+trial_id+"/preview")
+        self.assertTrue(temp)
+        self.assertIn(marker,json.dumps(temp))
+        pre = self.call(admin, "/crawler/data-center/rows", params={"flowId":flow})
+        self.assertEqual(pre["total"], 2)
+        promoted = self.call(admin, "/crawler/trials/promote", method="POST", params={"trialId":trial_id})
+        self.assertEqual(promoted["status"], "FORMAL")
+        after = self.call(admin, "/crawler/data-center/rows", params={"flowId":flow})
+        self.assertEqual(after["total"], 3)
+        self.assertEqual(set(after["fields"]),fields)
+        self.assertEqual(sum(r["marker"]==marker for r in after["rows"]),3)
+        print("[PASS] multi-batch 16-column persistence and UI, comparison, quality, scoped CSV export, isolated trial & promotion")
+        self.call(admin, "/crawler/remove", method="POST", params={"id":flow})
+
+    def test_admin_data_visibility(self):
+        admin = self.context()
+        page = self.login_ui(admin, "admin", PASSWORD)
+        # Isolated expired credential, no real secrets or connectivity probes.
+        name = MARK+"-credential"
+        secret = "synthetic-e2e-cookie="+uuid.uuid4().hex
+        credential = self.call(admin, "/crawler/credentials/save", method="POST", body={
+            "name":name,"type":"cookie","domain":"example.invalid","secret":secret,
+            "expiresAt":"2000-01-01 00:00:00","enabled":"1"})
+        cid = credential["id"]
+        credentials = self.call(admin, "/crawler/credentials")
+        row = next(x for x in credentials["items"] if x["id"]==cid)
+        self.assertEqual(row["name"],name)
+        self.assertFalse(secret in json.dumps(row), "credential plaintext must not be returned")
+        expiry = self.call(admin, "/crawler/credentials/expiry")
+        self.assertIn(cid,[x["id"] for x in expiry["items"]])
+        self.assertGreaterEqual(expiry["expiredCount"],1)
+        self.visit(page, "security", "/crawler/credentials")
+        expect(page.locator(".cf-main").get_by_text(name,exact=True).first).to_be_visible()
+        self.visit(page, "dashboard", "/dashboard/stats")
+        expect(page.locator(".cf-main").get_by_text(name,exact=False).first).to_be_visible(timeout=20000)
+        self.call(admin, "/crawler/credentials/enable", method="POST", params={"id":cid,"enabled":"0"})
+        expiry = self.call(admin, "/crawler/credentials/expiry")
+        self.assertNotIn(cid,[x["id"] for x in expiry["items"]])
+        self.call(admin, "/crawler/credentials/remove", method="POST", params={"id":cid})
+        # A real tenant and isolated Worker registration/heartbeat; no remote Worker call.
+        tenant_code = MARK+"-tenant"
+        tenant = self.call(admin, "/platform/tenants", method="POST", body={"code":tenant_code,"name":tenant_code})
+        self.assertEqual(tenant["enabled"],"1")
+        self.call(admin, "/platform/tenants/quota", method="POST", body={"code":tenant_code,"monthlyQuotaCny":42})
+        tenants = self.call(admin, "/platform/tenants")
+        actual = next(x for x in tenants if x["code"]==tenant_code)
+        self.assertEqual(float(actual["monthlyQuotaCny"]),42)
+        worker = self.call(admin, "/platform/workers/register", method="POST",
+                           body={"name":MARK+"-worker","endpoint":"","capabilities":["http","render"]})
+        self.call(admin, "/platform/workers/"+worker["id"]+"/heartbeat",method="POST",body={"loadPct":37})
+        workers = self.call(admin, "/platform/workers")
+        actual_worker = next(x for x in workers if x["id"]==worker["id"])
+        self.assertEqual(actual_worker["loadPct"],37)
+        self.assertEqual(actual_worker["status"],"ONLINE")
+        self.assertIn("render",actual_worker["capabilities"])
+        self.assertIsNotNone(actual_worker["heartbeatAgeSeconds"])
+        self.visit(page, "platform", "/platform/usage")
+        # Real API-key lifecycle: the plaintext is never returned by list and the key is disabled.
+        api_key = self.call(admin, "/crawler/api-keys", method="POST", body={"name":MARK+"-key","rateLimitPerMin":30})
+        self.assertTrue(bool(api_key["apiKey"]))
+        api_keys = self.call(admin, "/crawler/api-keys")
+        saved_key = next(x for x in api_keys if x["id"]==api_key["id"])
+        self.assertFalse("apiKey" in saved_key)
+        self.assertEqual(saved_key["rateLimitPerMin"],30)
+        self.call(admin, "/crawler/api-keys/"+api_key["id"]+"/disable", method="POST")
+        api_keys = self.call(admin, "/crawler/api-keys")
+        self.assertFalse(next(x for x in api_keys if x["id"]==api_key["id"])["enabled"])
+        # Explicitly use local rule-based generation; draft is not run and never calls an LLM.
+        self.call(admin, "/ai/config/save", method="POST", body={"provider":"local"})
+        cfg = self.call(admin, "/ai/config")
+        self.assertEqual(cfg["provider"],"local")
+        self.assertEqual(cfg["mode"],"local")
+        draft = self.call(admin, "/ai/generate-flow", method="POST",
+                          body={"description":"从 https://example.invalid/books 采集图书标题和价格"})
+        self.assertTrue(draft["flowName"])
+        self.assertTrue(draft["nodes"])
+        self.assertIn("mxGraphModel",draft["xml"])
+        self.visit(page, "ai", "/ai/config")
+        print("[PASS] masked credential expiry visibility, tenant/worker data, API-key lifecycle and local AI draft")
 
 
 if __name__ == "__main__":
