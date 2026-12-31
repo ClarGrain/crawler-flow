@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react';
 import {Banner,Button,Card,Empty,Input,Modal,Pagination,Select,Space,Table,Tag,Toast,Typography} from '@douyinfe/semi-ui';
 import {IconRefresh,IconSearch} from '@douyinfe/semi-icons';
 import {api} from '../../../services/api';
+import {AlertTools} from './AlertTools';
 import {useAuthStore} from '../../../stores/auth';
 interface Envelope<T>{code:number;message?:string;data:T}
 interface Page<T>{content:T[];totalElements:number}
@@ -18,6 +19,7 @@ const text=(v:unknown)=>v==null||v===''?'—':String(v);
 
 export default function AlertView(){
   const user=useAuthStore(s=>s.user);
+  const canRule=!!user&&(!user.authEnabled||user.role==='admin'||!!user.permissions?.includes('rule'));
   const canResolve=!!user&&(!user.authEnabled||user.role==='admin'||!!user.permissions?.includes('resolve'));
   const [refresh,setRefresh]=useState(0),[summary,setSummary]=useState<Summary|null>(null),[rules,setRules]=useState<Rule[]>([]);
   const [records,setRecords]=useState<AlertRecord[]>([]),[total,setTotal]=useState(0),[page,setPage]=useState(1),[size,setSize]=useState(20);
@@ -92,7 +94,7 @@ export default function AlertView(){
       <div><Title heading={3} style={{margin:0}}>告警中心</Title><Text type="secondary">监控异常、跟踪告警记录、确认及恢复问题。</Text></div>
       <Button icon={<IconRefresh/>} loading={summaryLoading||recordsLoading} onClick={()=>setRefresh(v=>v+1)}>刷新</Button>
     </div>
-    <Banner type="info" closeIcon={null} description={<span>原生界面支持告警统计、状态筛选、规则查询、确认/恢复与投递详情。新增或编辑规则、负责人指派、重新投递及路由设置请打开 <a href="/alerts.html">旧版完整告警中心</a>。</span>}/>
+
     {summaryError&&<Banner type="danger" closeIcon={null} description={summaryError}/>}
     <div className="grid gap-3 grid-cols-2 md:grid-cols-3">
       <Card bodyStyle={{padding:'18px'}}><Text type="secondary">未处理告警</Text><Title heading={2}>{summary?summary.openCount:'—'}</Title></Card>
@@ -109,11 +111,12 @@ export default function AlertView(){
       <Table columns={recordColumns} dataSource={records} rowKey="id" loading={recordsLoading} pagination={false} scroll={{x:1200}} empty={<Empty description="当前没有匹配的告警记录"/>}/>
       <div className="mt-4 flex justify-end"><Pagination total={total} currentPage={page} pageSize={size} showSizeChanger pageSizeOpts={[10,20,50,100]} onPageChange={setPage} onPageSizeChange={n=>{setSize(n);setPage(1);}}/></div>
     </Card>
-    <Card title="规则列表" headerLine={false} headerExtraContent={<a href="/alerts.html">管理规则（旧版）</a>}>
+    <Card title="规则列表" headerLine={false}>
       {rulesError&&<Banner type="danger" closeIcon={null} description={rulesError}/>}
       <Input value={ruleQuery} onChange={setRuleQuery} showClear prefix={<IconSearch/>} placeholder="搜索规则名称或类型" style={{maxWidth:300,marginBottom:16}}/>
       <Table columns={ruleColumns} dataSource={ruleList} rowKey="id" loading={summaryLoading} pagination={{pageSize:20}} scroll={{x:980}} empty={<Empty description="暂无匹配规则"/>}/>
     </Card>
+    <AlertTools rules={rules} records={records} canRule={canRule} canResolve={canResolve} onRefresh={()=>setRefresh(v=>v+1)}/>
     <Modal visible={!!delivery} title="通知投递与处理记录" width={620} onCancel={()=>setDelivery(null)} footer={<Button onClick={()=>setDelivery(null)}>关闭</Button>}>
       {deliveryLoading&&<Text type="secondary">正在读取详细记录…</Text>}
       {deliveryError&&<Banner type="danger" closeIcon={null} description={deliveryError}/>}

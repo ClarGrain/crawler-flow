@@ -1,0 +1,17 @@
+# Never use this override without run.sh: each test invocation gets fresh names and volumes.
+services:
+  app:
+    container_name: ${E2E_RUN_ID:?use run.sh}-app
+    image: ${E2E_RUN_ID:?use run.sh}-app:test
+    environment:
+      CRAWLER_JOB_ENABLE: "false"
+  frontend:
+    container_name: ${E2E_RUN_ID:?use run.sh}-frontend
+    image: ${E2E_RUN_ID:?use run.sh}-frontend:test
+    networks: [default, edge]
+  mysql:
+    container_name: ${E2E_RUN_ID:?use run.sh}-mysql
+networks:
+  default:
+    internal: true
+  edge: {}

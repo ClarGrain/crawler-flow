@@ -6,7 +6,7 @@
 
 ## 界面预览
 
-### React 工作台（独立前端）
+### 统一 React 工作台（独立前端）
 
 真实前端构建产物的离线演示截图，不代表生产运行结果。
 
@@ -15,24 +15,14 @@
 | [![React 仪表盘](docs/images/react/dashboard.webp)](docs/images/react/dashboard.webp) | [![流程列表](docs/images/react/workflow.webp)](docs/images/react/workflow.webp) |
 | **任务中心** | **调度日历** |
 | [![任务中心](docs/images/react/tasks.webp)](docs/images/react/tasks.webp) | [![调度日历](docs/images/react/scheduler.webp)](docs/images/react/scheduler.webp) |
-| **运行记录** | **React + mxGraph 兼容编辑器** |
+| **运行记录** | **流程编辑器 · mxGraph** |
 | [![运行记录](docs/images/react/executions.webp)](docs/images/react/executions.webp) | [![流程编辑器](docs/images/react/editor.webp)](docs/images/react/editor.webp) |
 
-### 原版兼容工作台
+### 完整工作台与迁移边界
 
-以下原有界面图展示可用的兼容工作台（离线演示数据，非生产运行结果）。新版 React 工作台与原版完整功能入口并行提供；各模块的改造范围见[前后端分离说明](docs/frontend-backend-split.md)。
+当前前端统一为 React 工作台，包含仪表盘、任务、流程、模板、市场、AI、数据中心、数据源、调度、告警、安全及平台等业务路由。生产构建将既有独立页面地址重定向到对应 React 路由，不再提供第二套独立工作台。流程画布仍使用经过验证的 mxGraph 编辑引擎、XML 格式和节点配置逻辑，管理页面已迁移为 React 原生操作界面。
 
-![功能架构示意](docs/images/current/overview.svg)
-
-| 仪表盘 | 流程编辑器 |
-| --- | --- |
-| [![仪表盘](docs/images/current/dashboard.webp)](docs/images/current/dashboard.webp) | [![流程编辑器](docs/images/current/editor.webp)](docs/images/current/editor.webp) |
-| **运行记录** | **批量续跑预检** |
-| [![运行记录](docs/images/current/history.webp)](docs/images/current/history.webp) | [![批量续跑预检](docs/images/current/batch-resume.webp)](docs/images/current/batch-resume.webp) |
-| **周调度日历** | **调度冲突详情** |
-| [![周调度日历](docs/images/current/calendar.webp)](docs/images/current/calendar.webp) | [![调度冲突](docs/images/current/calendar-conflicts.webp)](docs/images/current/calendar-conflicts.webp) |
-
-更多界面：[任务中心](docs/images/current/tasks.webp) · [数据中心](docs/images/current/data-center.webp) · [平台治理](docs/images/current/platform.webp) · [AI 中心](docs/images/current/ai.webp)。[截图说明](docs/images/current/README.md)。
+具体功能、回归范围和实际验收状态见[前后端分离与统一工作台说明](docs/frontend-backend-split.md)及 [真实全链路验收](crawler-flow-frontend/tests/e2e/README.md)。
 
 ## 功能矩阵
 
@@ -155,7 +145,7 @@
 ## 架构
 
 ```
-浏览器（React 18 / Semi Design 工作台 + 原有完整功能兼容入口）
+浏览器（React 18 / Semi Design 统一工作台 + mxGraph 流程画布）
         │ 同源 HTTP / WebSocket
 Nginx（独立前端静态部署、REST API 与 /ws 反向代理）
         │
@@ -166,7 +156,7 @@ Spring Boot 3.5（REST 控制器 · Session / 租户及权限 · 参数校验）
 MySQL 8（流程、凭据、版本、执行记录等） + artifacts 文件卷
 ```
 
-前后端可独立构建、运行和部署。现有 Java 执行引擎及 REST API 保持兼容，原版编辑器和高级操作作为迁移阶段的功能兼容入口，避免因界面重构丢失能力。
+前后端可独立构建、运行和部署。现有 Java 执行引擎及 REST API 保持兼容，业务管理统一为 React 路由，流程画布保留原有 mxGraph 引擎和完整 XML 语义。历史页面地址由生产构建重定向到对应新版路由。
 
 ## 技术栈
 
@@ -180,9 +170,9 @@ MySQL 8（流程、凭据、版本、执行记录等） + artifacts 文件卷
 ```
 crawler-flow/
 ├── crawler-flow-frontend/      # React、TypeScript；独立构建及静态部署
-│   ├── src/modules/            # 按业务域组织，逐模块迁移
+│   ├── src/modules/            # 按业务域组织，统一工作台
 │   ├── src/services/           # HTTP 请求等公共服务
-│   ├── public/                 # 现有完整功能兼容页与静态资源
+│   ├── public/                 # 画布引擎、历史回归夹具及静态资源
 │   └── Dockerfile
 ├── crawler-flow-backend/
 │   ├── crawler-flow-api/       # 公共模型、接口与插件 SPI

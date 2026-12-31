@@ -51,7 +51,7 @@ export default function EditorView(){
   const loaded=()=>{
     const page=adapter.current?.currentPage();
     if(page==='/login.html'){window.location.replace('/login.html');return;}
-    if(page==='/crawlerList.html'){navigate('/app/workflow',{replace:true});return;}
+    if(page==='/crawlerList.html'||page==='/app/workflow'){navigate('/app/workflow',{replace:true});return;}
     setReady(adapter.current?.ready()??false);
   };
   function inspect(){
@@ -60,9 +60,9 @@ export default function EditorView(){
   }
   return <section className="cf-editor">
     <header className="cf-editor-toolbar">
-      <div><Typography.Title heading={5}>流程设计</Typography.Title><Typography.Text type="tertiary">保留完整 mxGraph 编辑器、节点调试、版本及草稿恢复</Typography.Text></div>
+      <div><Typography.Title heading={5}>流程设计</Typography.Title><Typography.Text type="tertiary">节点编排、调试、版本与草稿恢复</Typography.Text></div>
       <Space wrap>
-        <Tag color="amber">兼容画布</Tag>
+        <Tag color="cyan">流程画布</Tag>
         <Button size="small" disabled={!ready} onClick={()=>adapter.current?.zoomOut()}>缩小</Button>
         <Button size="small" disabled={!ready} onClick={()=>adapter.current?.zoomIn()}>放大</Button>
         <Button size="small" disabled={!ready} onClick={()=>adapter.current?.fit()}>适应画布</Button>

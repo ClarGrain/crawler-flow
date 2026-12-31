@@ -4,6 +4,7 @@ import {Banner,Button,Input,Modal,Select,Space,Table,Tag,Toast,Typography} from 
 import {api} from '../../../services/api';
 import {useAuthStore} from '../../../stores/auth';
 import './style.css';
+import {ImportFlow,ParameterRun,BatchOrganize} from './WorkflowTools';
 
 type Flow={id:string;name:string;cron?:string;enabled:string;createDate?:string|number;lastExecuteTime?:string|number;nextExecuteTime?:string|number;executeCount?:number};
 type Label={id:string;folder?:string;tags?:string;pinned?:boolean|number};
@@ -25,7 +26,9 @@ export default function WorkflowView(){
   const [draft,setDraft]=useState(''),[keyword,setKeyword]=useState(''),[enabled,setEnabled]=useState(''),[folder,setFolder]=useState(''),[tag,setTag]=useState(''),[pinned,setPinned]=useState(false),[favorite,setFavorite]=useState(false);
   const [page,setPage]=useState(1),[limit,setLimit]=useState(20),[total,setTotal]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState(''),[metadataError,setMetadataError]=useState('');
   const [action,setAction]=useState<Action|null>(null),[busy,setBusy]=useState(false),[runId,setRunId]=useState('');
+  const [selected,setSelected]=useState<string[]>([]),[bulkResult,setBulkResult]=useState<{id:string;ok:boolean;message?:string}[]>([]);
   const [organize,setOrganize]=useState<Label|null>(null);
+  const [importing,setImporting]=useState(false),[batch,setBatch]=useState(false),[paramFlow,setParamFlow]=useState<Flow|null>(null);
   const [tick,setTick]=useState(0);
   const latest=useRef(0),mutation=useRef(false);
   const refresh=()=>setTick(t=>t+1);
@@ -80,10 +83,12 @@ export default function WorkflowView(){
   const tags=[...new Set(labels.flatMap(l=>(l.tags||'').split(/[,，]/).filter(Boolean)))].sort();
   const columns=[
     {title:'流程名称',dataIndex:'name',render:(_:unknown,r:Flow)=><div className="cf-flow-name"><Button theme="borderless" onClick={()=>ed(r.id)}>{r.name||'未命名流程'}</Button><Tag color={r.enabled==='1'?'green':'grey'}>{r.enabled==='1'?'调度启用':'调度停用'}</Tag>{labelById.get(r.id)?.pinned?<Tag color="amber">置顶</Tag>:null}<Button size="small" theme="borderless" disabled={busy} aria-label={favorites.includes(r.id)?'取消收藏':'收藏'} onClick={()=>toggleFavorite(r)}>{favorites.includes(r.id)?'★':'☆'}</Button><small>{labelById.get(r.id)?.folder||'未分组'} {labelById.get(r.id)?.tags||''}</small></div>},
-    {title:'定时调度',dataIndex:'cron',render:(_:unknown,r:Flow)=><div className="cf-flow-detail"><b>{r.cron||'未配置 Cron'}</b><small>下次：{date(r.nextExecuteTime)}</small></div>},
+    {title:'定时调度',dataIndex:'cron',render:(_:unknown,r:Flow)=><div className="cf-flow-detail"><b>{r.cron||'未配置 Cron'}</b><small>下次：{date(r.nextExecuteTime)}</small><Button size="small" theme="borderless" disabled={!can('edit')} onClick={()=>navigate('/app/editCron?id='+encodeURIComponent(r.id)+'&cron='+encodeURIComponent(r.cron||''))}>配置 Cron</Button></div>},
     {title:'执行情况',dataIndex:'executeCount',render:(_:unknown,r:Flow)=><div className="cf-flow-detail"><b>{r.executeCount??0} 次</b><small>上次：{date(r.lastExecuteTime)}</small></div>},
     {title:'操作',dataIndex:'id',render:(_:unknown,r:Flow)=><Space wrap>
       <Button size="small" disabled={!can('run')||busy} onClick={()=>askRun(r)}>运行</Button>
+      <Button size="small" onClick={()=>navigate('/app/executions?flowId='+encodeURIComponent(r.id))}>运行记录</Button>
+      <Button size="small" disabled={!can('run')||busy} onClick={()=>setParamFlow(r)}>参数运行</Button>
       <Button size="small" disabled={!can('schedule')||busy||(!r.cron&&r.enabled!=='1')} onClick={()=>askSchedule(r)}>{r.enabled==='1'?'停用':'启用'}</Button>
       <Button size="small" disabled={!can('edit')||busy} onClick={()=>setOrganize(labelById.get(r.id)||{id:r.id,folder:'',tags:'',pinned:false})}>整理</Button>
       <Button size="small" disabled={!can('edit')||busy} onClick={()=>copy(r)}>复制</Button>
@@ -94,10 +99,10 @@ export default function WorkflowView(){
   ];
   return <section className="cf-workflow">
     <header className="cf-workflow-head"><div><Typography.Title heading={3}>爬虫列表</Typography.Title><Typography.Text type="tertiary">统一管理流程、调度、版本及采集执行</Typography.Text></div>
-      <Space wrap><Button onClick={refresh} disabled={loading}>刷新</Button><Button onClick={()=>navigate('/app/workflow?legacy=1')}>完整管理 / 导入 / Cron 配置</Button><Button theme="solid" disabled={!can('edit')} onClick={()=>ed()}>新建流程</Button></Space></header>
+      <Space wrap><Button onClick={refresh} disabled={loading}>刷新</Button><Button disabled={!can('edit')} onClick={()=>setImporting(true)}>导入流程</Button><Button disabled={!can('edit')} onClick={()=>setBatch(true)}>批量管理</Button><Button theme="solid" disabled={!can('edit')} onClick={()=>ed()}>新建流程</Button></Space></header>
     {error&&<Banner type="danger" description={error} closeIcon={null}/>}
     {metadataError&&<Banner type="warning" description={metadataError} closeIcon={null}/>}
-    {runId&&<Banner type="success" description={<span>任务已提交。<a href={'/history.html?view=results#execution='+encodeURIComponent(runId)}>查看本次运行结果</a></span>} onClose={()=>setRunId('')}/>}
+    {runId&&<Banner type="success" description={<span>任务已提交。<a href={'/app/executions?executionId='+encodeURIComponent(runId)}>查看本次运行结果</a></span>} onClose={()=>setRunId('')}/>}
     <form className="cf-workflow-filter" onSubmit={e=>{e.preventDefault();filter(()=>setKeyword(draft.trim()));}}>
       <Input value={draft} onChange={setDraft} placeholder="搜索爬虫名称" aria-label="搜索爬虫名称" style={{width:190}}/>
       <Button htmlType="submit" theme="solid">搜索</Button>
@@ -108,10 +113,15 @@ export default function WorkflowView(){
       <Button theme={favorite?'solid':'light'} onClick={()=>filter(()=>setFavorite(!favorite))}>仅收藏</Button>
       <Button theme="borderless" onClick={()=>{setDraft('');setKeyword('');setEnabled('');setFolder('');setTag('');setPinned(false);setFavorite(false);setPage(1);}}>重置</Button>
     </form>
-    <div className="cf-workflow-table"><Table columns={columns} dataSource={rows} rowKey="id" loading={loading} pagination={{currentPage:page,pageSize:limit,total,showSizeChanger:true,pageSizeOpts:[10,20,50],onPageChange:setPage,onPageSizeChange:size=>{setPage(1);setLimit(size);}}}/></div>
+    <div className="cf-complete-actions"><span>已选 {selected.length} 条（跨页保留）</span><Button size="small" onClick={()=>setSelected(s=>Array.from(new Set([...s,...rows.map(r=>r.id)])).slice(0,500))}>选中当前页</Button><Button size="small" onClick={()=>void mutate(async()=>{const ids:string[]=[];for(let p=1;p<=3;p++){const {data}=await api.get<Page>('/crawler/list',{params:{page:p,limit:200,keyword,enabled,folder,tag,pinned:pinned?'1':undefined,favorite:favorite?'1':undefined}});if(data.totalElements>500)throw Error('最多选择 500 个流程，请缩小筛选范围');ids.push(...data.content.map(r=>r.id));if(ids.length>=data.totalElements)break}setSelected(ids)})}>跨页选择当前筛选</Button><Button size="small" onClick={()=>setSelected([])}>清空选择</Button>{can('schedule')&&[true,false].map(on=><Button key={String(on)} size="small" disabled={!selected.length||busy} onClick={()=>setAction({title:on?'批量启用':'批量停用',description:(on?'启用':'停用')+selected.length+' 个流程的调度？',perform:async()=>{const r=bean((await api.post<Bean<{id:string;ok:boolean;message?:string}[]>>('/crawler/workspace/batch-status',{ids:selected,enabled:on})).data);setBulkResult(r);Toast.success('成功 '+r.filter(x=>x.ok).length+' / '+r.length)}})}>{on?'启用已选调度':'停用已选调度'}</Button>)}</div>
+    {bulkResult.length>0&&<details><summary>批量操作完整结果</summary><pre>{JSON.stringify(bulkResult,null,2)}</pre></details>}
+    <div className="cf-workflow-table"><Table columns={columns} dataSource={rows} rowKey="id" loading={loading} rowSelection={{selectedRowKeys:selected,onChange:keys=>setSelected(s=>Array.from(new Set([...s.filter(k=>!rows.some(r=>r.id===k)),...(keys??[]).map(String)])).slice(0,500))}} pagination={{currentPage:page,pageSize:limit,total,showSizeChanger:true,pageSizeOpts:[10,20,50],onPageChange:setPage,onPageSizeChange:size=>{setPage(1);setLimit(size);}}}/></div>
     <Modal title={action?.title} visible={!!action} onCancel={()=>{if(!busy)setAction(null);}} onOk={submitAction} confirmLoading={busy} okButtonProps={action?.danger?{type:'danger'}:undefined} okText="确认" cancelText="取消">{action?.description}</Modal>
     <Modal title="整理流程" visible={!!organize} onCancel={()=>{if(!busy)setOrganize(null);}} confirmLoading={busy} okText="保存" onOk={()=>{if(organize)void mutate(async()=>{bean((await api.post<Bean<boolean>>('/crawler/workspace/organize',{ids:[organize.id],folder:organize.folder||'',tags:organize.tags||'',pinned:!!organize.pinned})).data);setOrganize(null);Toast.success('已保存分组与标签');});}}>
       {organize&&<Space vertical align="start" style={{width:'100%'}}><label>分组<Input value={organize.folder||''} maxLength={64} onChange={folder=>setOrganize({...organize,folder})}/></label><label>标签（逗号分隔）<Input value={organize.tags||''} onChange={tags=>setOrganize({...organize,tags})}/></label><label><input type="checkbox" checked={!!organize.pinned} onChange={e=>setOrganize({...organize,pinned:e.target.checked})}/> 置顶流程</label></Space>}
     </Modal>
+  {importing&&<ImportFlow onClose={()=>setImporting(false)} onDone={refresh}/>}
+    {batch&&<BatchOrganize rows={rows} onClose={()=>setBatch(false)} onDone={refresh}/>}
+    {paramFlow&&<ParameterRun flow={paramFlow} onClose={()=>setParamFlow(null)} onDone={refresh}/>}
   </section>;
 }
