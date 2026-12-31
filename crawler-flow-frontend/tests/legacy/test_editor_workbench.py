@@ -63,8 +63,16 @@ class WorkbenchTest(unittest.TestCase):
             page.locator('[name=flowName]').fill('已修改草稿')
             page.wait_for_timeout(900)
             self.assertTrue(page.evaluate("Object.keys(sessionStorage).some(k=>k.startsWith('gf-editor-draft:'))"))
-            page.on('dialog',lambda d:d.dismiss())
-            self.assertFalse(page.evaluate('gfEditorCanLeave()'))
+            page.evaluate("window.pendingLeave=gfEditorCanLeave();void 0")
+            expect(page.locator('.cf-editor-dialog')).to_contain_text('流程尚未保存')
+            self.assertTrue(page.evaluate('gfEditorWorkbench.isDirty()'))
+            page.locator('.cf-editor-dialog').get_by_role('button',name='取消').click()
+            self.assertFalse(page.evaluate('pendingLeave'))
+            self.assertTrue(page.evaluate('gfEditorWorkbench.isDirty()'))
+            self.assertFalse(page.evaluate("gfEditorCanLeave('logout', async text => text.includes('退出登录') && false)"))
+            page.evaluate("window.pendingLeave=gfEditorCanLeave();void 0")
+            page.locator('.cf-editor-dialog').get_by_role('button',name='确认').click()
+            self.assertTrue(page.evaluate('pendingLeave'))
             browser.close()
 
     def test_validation_layout_and_recommendation(self):
@@ -158,8 +166,8 @@ class WorkbenchTest(unittest.TestCase):
             expect(page.locator('#ew-node-diff')).to_contain_text('旧名称')
             expect(page.locator('#ew-node-diff')).to_contain_text('新名称')
             self.assertEqual(page.locator('.ew-version-node[data-change=modified]').count(),2)
-            page.on('dialog',lambda d:d.accept())
             page.get_by_role('button',name='在编辑器中恢复此节点配置').click()
+            page.locator('.cf-editor-dialog').get_by_role('button',name='确认').click()
             page.wait_for_url('**/editor.html?*')
             # Both the current graph and the restored graph have one node.
             # Wait for authenticated draft initialization, not the initial graph count.

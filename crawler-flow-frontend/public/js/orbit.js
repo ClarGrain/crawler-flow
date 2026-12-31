@@ -1,7 +1,7 @@
 /* 星轨是采集流程的示意图。球面与轨迹按固定种子生成，不代表地理位置或真实流量。 */
 (function () {
 	'use strict';
-	const canvas = document.querySelector('[data-orbit]');
+	function mountOrbit(canvas, toggle) {
 	if (!canvas) return;
 	const ctx = canvas.getContext('2d', { alpha: true });
 	if (!ctx) return;
@@ -99,7 +99,7 @@
 
 	// 轨迹仍为示意图，动态速度跟随当前工作空间执行中的任务数。
 	let activity=0;
-	document.addEventListener('gf-activity',event=>{activity=Math.min(4,Math.max(0,Number(event.detail)||0));});
+	function setActivity(value) { activity=Math.min(4,Math.max(0,Number(value)||0)); }
 	let time = 0, mouseX = 0, mouseY = 0, tilt = 0, turn = 0;
 	function draw() {
 		const rotation = .41 + time * .052;
@@ -176,10 +176,10 @@
 		ctx.globalCompositeOperation = 'source-over';
 		ctx.globalAlpha = 1;
 	}
-	const toggle = document.querySelector('[data-orbit-toggle]');
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-	let paused = reduced.matches, visible = true, last = 0, animation;
+	let paused = reduced.matches, visible = true, last = 0, animation, disposed = false;
 	function frame(stamp) {
+		if (disposed) return;
 		if (stamp - last >= 1000 / 24) {
 			time += last ? Math.min(.08, (stamp - last) / 1000) * (1+activity*.25) : 0;
 			last = stamp;
@@ -188,18 +188,25 @@
 		animation = requestAnimationFrame(frame);
 	}
 	function update() {
+		if (disposed) return;
 		cancelAnimationFrame(animation);
 		last = 0;
 		if (toggle) {
 			toggle.textContent = paused ? '播放动效' : '暂停动效';
 			toggle.classList.toggle('is-paused', paused);
+			toggle.setAttribute('aria-pressed', String(!paused));
 		}
 		if (!paused && visible && !document.hidden) animation = requestAnimationFrame(frame);
 	}
-	if (toggle) toggle.onclick = () => { paused = !paused; update(); };
-	reduced.addEventListener('change', () => { paused = reduced.matches; update(); });
+	const onToggle = () => { paused = !paused; update(); };
+	const onReducedMotion = () => { paused = reduced.matches; update(); };
+	if (toggle) {
+		toggle.addEventListener('click', onToggle);
+	}
+	reduced.addEventListener('change', onReducedMotion);
 	document.addEventListener('visibilitychange', update);
-	new IntersectionObserver(entries => { visible = entries[0].isIntersecting; update(); }).observe(canvas);
+	const observer = new IntersectionObserver(entries => { visible = entries[0].isIntersecting; update(); });
+	observer.observe(canvas);
 	canvas.onpointermove = e => {
 		const rect = canvas.getBoundingClientRect();
 		mouseX = (e.clientX - rect.left) / rect.width - .5;
@@ -208,4 +215,22 @@
 	canvas.onpointerleave = () => { mouseX = mouseY = 0; };
 	draw();
 	update();
+	return {setActivity, dispose() {
+		disposed = true;
+		cancelAnimationFrame(animation);
+		observer.disconnect();
+		document.removeEventListener('visibilitychange', update);
+		reduced.removeEventListener('change', onReducedMotion);
+		toggle?.removeEventListener('click', onToggle);
+		canvas.onpointermove = null;
+		canvas.onpointerleave = null;
+	}};
+	}
+	window.crawlerOrbitMount = mountOrbit;
+	// Standalone login and the historical test pages keep the same canvas implementation.
+	const legacyCanvas = document.querySelector('[data-orbit]');
+	if (legacyCanvas) {
+		const orbit = mountOrbit(legacyCanvas, document.querySelector('[data-orbit-toggle]'));
+		if (orbit) document.addEventListener('gf-activity', event => orbit.setActivity(event.detail));
+	}
 })();

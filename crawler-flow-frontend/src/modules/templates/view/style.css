@@ -1,0 +1,5 @@
+/* Tags may contain long imported metadata; preserve every character without overflowing cards. */
+.cf-template-card,.cf-template-card .semi-card-header,.cf-template-card .semi-card-header-title,.cf-template-card .semi-card-body{min-width:0;max-width:100%}
+.cf-template-title,.cf-template-description{white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.cf-template-tags{display:flex;flex-wrap:wrap;gap:6px;min-width:0;max-width:100%}
+.cf-template-tag{display:inline-block;min-width:0;max-width:100%;padding:3px 8px;border:1px solid var(--cf-line);border-radius:5px;background:var(--cf-panel-raised);color:var(--cf-muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere;white-space:normal;word-break:normal}

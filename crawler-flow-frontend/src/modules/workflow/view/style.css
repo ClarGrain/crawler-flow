@@ -9,3 +9,23 @@
 .cf-flow-detail{display:flex;flex-direction:column;gap:5px;}
 .cf-flow-detail small{color:var(--semi-color-text-2);white-space:nowrap;}
 @media(max-width:700px){.cf-workflow{gap:14px;}.cf-workflow-filter{padding:11px;}.cf-workflow-head{align-items:flex-start;}}
+.cf-workflow{gap:14px}
+.cf-workflow-head{padding:2px 0 5px}
+.cf-workflow-filter{padding:12px 15px;gap:9px;background:var(--cf-panel)}
+.cf-workflow-table .semi-table-row-cell:first-child{vertical-align:middle}
+.cf-workflow-table .semi-table-row-cell .semi-space{column-gap:4px!important;row-gap:3px!important}
+.cf-workflow-table .semi-table-row-cell .semi-button{font-size:12px;padding-inline:7px}
+.cf-flow-name{gap:5px}
+.cf-flow-name>.semi-button:first-child{padding-left:0;font-size:14px;font-weight:650;color:var(--cf-ink)}
+.cf-flow-name>small{padding-left:0;font-size:12px}
+.cf-flow-detail{gap:3px}
+.cf-flow-detail .semi-button-borderless{justify-content:flex-start;padding-left:0}
+.cf-flow-detail small{font-size:12px}
+.cf-workflow-table .semi-table-container>table{width:max-content;min-width:100%;table-layout:auto!important}
+.cf-workflow-table .semi-table-row-cell>.semi-space{max-width:380px;min-width:150px}
+.cf-flow-name{max-width:300px;white-space:normal;overflow-wrap:anywhere}
+.cf-flow-name>.semi-button:first-child{max-width:100%;height:auto;min-height:28px}
+.cf-flow-name>.semi-button:first-child .semi-button-content{white-space:normal;overflow-wrap:anywhere;text-align:left}
+.cf-flow-name>small{white-space:normal;overflow-wrap:anywhere}
+.cf-flow-name time,.cf-flow-detail small{display:inline-block;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.cf-flow-name>small:has(time){white-space:nowrap}

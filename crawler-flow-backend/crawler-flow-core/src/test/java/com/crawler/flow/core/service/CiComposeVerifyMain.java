@@ -251,30 +251,51 @@ public class CiComposeVerifyMain {
 
     static void checkTables() {
         // 初始化脚本建 15 表，app 启动可能再自动建表，故断言 >=15
-        String out = capture(List.of("docker", "exec", "crawler-flow-mysql",
+        CountResult tables = captureCount(List.of("docker", "exec", "crawler-flow-mysql",
                 "mysql", "-uroot", "-p" + PASSWORD, "-N", "-e",
                 "SELECT COUNT(*) FROM information_schema.tables "
                         + "WHERE table_schema='crawlerflow'"));
-        int n = -1;
-        try {
-            n = Integer.parseInt(out.trim().lines()
-                    .reduce((a, b) -> b).orElse("-1").trim());
-        } catch (Exception ignored) {
-            // n 保持 -1，断言失败并打印原文
-        }
-        check("初始化脚本自动导入（表数>=15）", n >= 15, "tables=" + n + " raw=" + out.trim());
-        String flows = capture(List.of("docker", "exec", "crawler-flow-mysql",
+        int n = tables.count();
+        check("初始化脚本自动导入（表数>=15）", n >= 15,
+                "tables=" + n + " rc=" + tables.exitCode() + " raw=" + tables.stdout().trim());
+        CountResult flows = captureCount(List.of("docker", "exec", "crawler-flow-mysql",
                 "mysql", "-uroot", "-p" + PASSWORD, "-N", "-e",
                 "SELECT COUNT(*) FROM crawlerflow.sp_flow"));
-        int flowCount = -1;
-        try {
-            flowCount = Integer.parseInt(flows.trim().lines()
-                    .reduce((a, b) -> b).orElse("-1").trim());
-        } catch (Exception ignored) {
-            // flowCount 保持 -1，断言失败并打印原文
-        }
+        int flowCount = flows.count();
         check("种子流程已导入（sp_flow>=1）", flowCount >= 1,
-                "sp_flow=" + flowCount + " raw=" + flows.trim());
+                "sp_flow=" + flowCount + " rc=" + flows.exitCode() + " raw=" + flows.stdout().trim());
+    }
+
+    /** A count is valid only when the command succeeded and stdout contains one integer. */
+    record CountResult(int exitCode, String stdout) {
+        int count() {
+            String value = stdout.strip();
+            if (exitCode != 0 || !value.matches("[0-9]+")) {
+                return -1;
+            }
+            try {
+                return Integer.parseInt(value);
+            } catch (NumberFormatException e) {
+                return -1;
+            }
+        }
+    }
+
+    static CountResult captureCount(List<String> cmd) {
+        try {
+            // Keep MySQL CLI warnings on stderr regardless of their arrival order.
+            // Inheriting stderr also avoids blocking on an unread stderr pipe.
+            Process p = new ProcessBuilder(cmd)
+                    .redirectError(ProcessBuilder.Redirect.INHERIT).start();
+            String stdout = new String(p.getInputStream().readAllBytes(),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            return new CountResult(p.waitFor(), stdout);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return new CountResult(-1, e.toString());
+        } catch (java.io.IOException e) {
+            return new CountResult(-1, e.toString());
+        }
     }
 
     static void checkHealthy() throws Exception {

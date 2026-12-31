@@ -110,7 +110,7 @@
     var body={url:$('gf-b2-url').value.trim(),html:$('gf-b2-html').value,
       selector:$('gf-b2-selector').value.trim(),type:$('gf-b2-type').value,
       limit:parseInt($('gf-b2-limit').value,10)||3};
-    if(!body.selector){alert('请填写选择器');return;}
+    if(!body.selector){void cfAlert('请填写选择器');return;}
     var box=$('gf-b2-result'); box.innerHTML='测试中…';
     testController=('AbortController' in window)?new AbortController():null;
     var fetchOpts={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};

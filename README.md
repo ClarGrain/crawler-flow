@@ -17,10 +17,14 @@
 | [![任务中心](docs/images/react/tasks.webp)](docs/images/react/tasks.webp) | [![调度日历](docs/images/react/scheduler.webp)](docs/images/react/scheduler.webp) |
 | **运行记录** | **流程编辑器 · mxGraph** |
 | [![运行记录](docs/images/react/executions.webp)](docs/images/react/executions.webp) | [![流程编辑器](docs/images/react/editor.webp)](docs/images/react/editor.webp) |
+| **运行详情 · 紧凑抽屉** | **请求日志 · 双栏** |
+| [![运行详情](docs/images/react/execution-detail.webp)](docs/images/react/execution-detail.webp) | [![请求日志](docs/images/react/execution-requests.webp)](docs/images/react/execution-requests.webp) |
 
 ### 完整工作台与迁移边界
 
 当前前端统一为 React 工作台，包含仪表盘、任务、流程、模板、市场、AI、数据中心、数据源、调度、告警、安全及平台等业务路由。生产构建将既有独立页面地址重定向到对应 React 路由，不再提供第二套独立工作台。流程画布仍使用经过验证的 mxGraph 编辑引擎、XML 格式和节点配置逻辑，管理页面已迁移为 React 原生操作界面。
+
+视觉与数据完整性回归：沿用原版星轨仪表盘、图标导航、紧凑业务布局和 mxGraph 原有交互；保留真实 API 数据，恢复执行保存状态、数据集全量汇总与字段、凭据到期明细、平台能力、AI 方案名称等信息。数据中心默认显示全字段，支持按用户配置列与限定导出范围，不额外制造模拟业务记录。
 
 具体功能、回归范围和实际验收状态见[前后端分离与统一工作台说明](docs/frontend-backend-split.md)及 [真实全链路验收](crawler-flow-frontend/tests/e2e/README.md)。
 
@@ -100,7 +104,7 @@
 
 ## 示例模板库
 
-`docs/templates/` 下 18 个场景模板，包括图书目录、新闻列表、商品价格/库存、招聘、公告、招标、行情、API、内容变更、附件下载及登录态、分页、参数化试跑和数据出口。站内「示例模板」页（templates.html）一键导入为停用状态（API `GET /templates`、`POST /templates/import?file=`），也可继续在列表页导入流程文件。模板不附带第三方凭据，需填写有权访问的目标及参数，验证后再正式启用。模板说明见 [docs/templates/README.md](docs/templates/README.md)。初始化脚本另内置「爬取码云GVP」「抓取每日菜价」两个示例。
+`docs/templates/` 下 18 个场景模板，包括图书目录、新闻列表、商品价格/库存、招聘、公告、招标、行情、API、内容变更、附件下载及登录态、分页、参数化试跑和数据出口。站内「示例模板」页（templates.html）一键导入为停用状态（API `GET /templates`、`POST /templates/import?file=`），也可继续在列表页导入流程文件。模板不附带第三方凭据，需填写有权访问的目标及参数，验证后再正式启用。模板说明见 [docs/templates/README.md](docs/templates/README.md)。初始化脚本另内置「爬取码云GVP」「抓取每日菜价」两个示例。菜价流程优先采集当天报价；当天尚未发布时查询近七日最新发布日期，再按该日采集，保留每条记录的真实发布日期。若近七日也没有报价，明确报告空数据错误。
 
 ## 页面清单
 
@@ -394,4 +398,4 @@ MIT License
 
 **有流程/插件市场、多租户、分布式节点吗？** 有流程/插件条目市场、租户、Worker 登记/心跳、用量估算/配额、推送设备、血缘与质量评分。平台派发实际受理到统一执行队列，返回运行编号；支持共享 MySQL 和稳定密钥条件下的等待任务恢复，但未实现指定远端 Worker 或向登记 endpoint 发送任务。详见 [平台中心](docs/platform.md)。
 
-**节假日没数据会误报失败吗？** JSON API 节点可设空结果策略 `empty-policy=skip/warn`（无数据合法/告警继续），种子菜价流程已默认 skip。
+**节假日没数据会误报失败吗？** JSON API 节点可设空结果策略 `empty-policy=skip/warn`（无数据合法/告警继续），种子菜价流程首查当天采用 warn；当天无数据时自动查询近七日最近发布日，若仍无报价则明确失败，不制造数据。

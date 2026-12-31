@@ -27,7 +27,7 @@ CI 的 build job 执行 `mvn -B clean package`，Surefire 默认包含 `**/*Test
 | # | 验收条 | 对应测试（CI Surefire 实跑） | 合并覆盖说明 |
 |---|---|---|---|
 | 1 | 默认/未开启行为不变：`fail-on-empty` 未开时空 list 正常返回、不置标记；缺失/非法 `empty-policy` 按 fail 抛错 | `JsonApiExecutorTest#allowsEmptyListsByDefaultAndKeepsValidRows`、`#failPolicyAndFailOnEmptyOffKeepOriginalBehavior`、`#processBodyFailAndOffKeepOriginalBehavior`、`#emptyPolicyNormalization`（null/空→fail、ignore→skip 别名） | HTTP 版与无 HTTP `processBody` 版合并覆盖同一语义，非两条独立验收 |
-| 2 | warn/skip 容忍空结果：空正文/空根/空提取不判失败，rows 置空并置 `emptyResult`+`EMPTY_RESULT`；warn 另记 error 级告警日志；非空不置标记。种子菜价流程 `empty-policy=warn`，节假日不误报失败 | `#skipPolicyToleratesEmptyAndMarksEmptyResult`（6 参数）、`#warnPolicyToleratesEmptyLikeSkip`、`#processBodySkipToleratesEmpty`（5 参数×skip/warn）、`#skipPolicyKeepsNonEmptyRowsAndDoesNotMark` | skip 与 warn 共用容忍路径，仅日志级别不同，合并为一条；连续为空阈值未实现，不在此条内 |
+| 2 | warn/skip 容忍空结果：空正文/空根/空提取不判失败，rows 置空并置 `emptyResult`+`EMPTY_RESULT`；warn 另记 error 级告警日志；非空不置标记。种子菜价流程首查当天 `empty-policy=warn`，当天无数据时查近七日最近发布日；回退查询无数据时明确失败 | `#skipPolicyToleratesEmptyAndMarksEmptyResult`（6 参数）、`#warnPolicyToleratesEmptyLikeSkip`、`#processBodySkipToleratesEmpty`（5 参数×skip/warn）、`#skipPolicyKeepsNonEmptyRowsAndDoesNotMark` | skip 与 warn 共用容忍路径，仅日志级别不同，合并为一条；连续为空阈值未实现，不在此条内 |
 | 3 | fail 仍失败且不推进水位：fail/缺失策略空响应抛「为空」；200 空分类 OTHER/parse 不可重试、5xx 可重试；失败路径无输出行、增量水位只在末页推进 | `#rejectsEmptyResponseOrMissingRows`（7 参数）、`#keepsHttpErrorWhenGatewayReturnsNoBody`、`FailOnEmptyClassificationTest#empty200IsParseAndNotRetryable`/`#empty5xxStillRetryableByStatus`、`ExecutionOutputWatermarkTest`（null/0/-1 从头、中间页不推进） | 水位由既有水位测试+失败无输出行合并保证，无单独 fail→水位端到端用例；节点重试封顶退避为通用重试机制，未做 empty 专属重试 |
 
 ### SSRF 出站面（全量清单）
@@ -92,3 +92,7 @@ CI 的 build job 执行 `mvn -B clean package`，Surefire 默认包含 `**/*Test
 ### Compose 14 项含全新卷与重启确认
 
 `CiComposeVerifyMain`（CI 实跑 passed=14 failed=0）逐项：1 定位 compose 文件；2 全新卷冷启动（先 down -v + 删同名容器/卷 `crawler-flow-mysql-data` 后 `up -d --build`）；3 登录页 200；4 首页未登录 302/200；5 流程列表未登录 401/200；6 表数≥15（初始化脚本自动导入）；7 种子流程 sp_flow≥1；8 app health=healthy；9 冷启动登录 admin+示例流程「抓取每日菜价」可见；10 app 容器 restart；11 重启后登录页 200；12 重启后表数≥15；13 重启后种子流程≥1；14 重启后登录+示例流程可见（数据不丢）。确认含全新数据卷与重启不丢两项。
+
+### 菜价发布日期回退回归
+
+`PriceSeedGraphTest` 从初始化脚本读取真实菜价流程图，在受控 JSON 样本中验证：当天有数据不执行回退；当天无数据则按最近七日查询最新发布日并对该实际日期提取结果；仍无报价或网络错误不伪造数据。此测试不访问外部网站。实际本机演示曾验证 2026-12-31 当天 0 条、2026-12-30 发布的 134 条真实报价均可入库。后续运行应以届时实际源站数据为准。

@@ -1,0 +1,14 @@
+/* Match modern CrawlerFlow dark theme, including mobile iframe viewports. */
+.cf-editor-dialog{box-sizing:border-box;width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:0;overflow:auto;color:var(--gf-ink);background:var(--gf-card);border:1px solid var(--gf-outline);border-radius:14px;box-shadow:var(--gf-shadow-lg);font:14px/1.6 var(--gf-font)}
+.cf-editor-dialog::backdrop{background:rgba(1,9,14,.72);backdrop-filter:blur(2px)}
+.cf-editor-dialog form{padding:22px;margin:0}
+.cf-editor-dialog h2{font-size:17px;line-height:1.4;font-weight:650;margin:0 0 14px;color:var(--gf-ink)}
+.cf-editor-dialog p{margin:0;color:var(--gf-ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.cf-editor-dialog input{display:block;box-sizing:border-box;width:100%;margin-top:16px;padding:10px 12px;min-height:40px;border:1px solid var(--gf-border);border-radius:8px;color:var(--gf-ink);background:var(--gf-bg);font:inherit}
+.cf-editor-dialog footer{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:24px}
+.cf-editor-dialog button{cursor:pointer;border:1px solid var(--gf-outline);border-radius:8px;padding:8px 18px;min-height:38px;color:var(--gf-ink-2);background:var(--gf-panel);font:600 14px var(--gf-font)}
+.cf-editor-dialog button:hover{border-color:var(--gf-accent);color:var(--gf-ink)}
+.cf-editor-dialog .cf-editor-dialog-primary{background:var(--gf-accent);border-color:var(--gf-accent);color:var(--gf-on-accent)}
+.cf-editor-dialog .cf-editor-dialog-primary:hover{background:var(--gf-accent-hover);color:var(--gf-on-accent)}
+.cf-editor-dialog :focus-visible{outline:2px solid var(--gf-accent);outline-offset:3px}
+@media(max-width:440px){.cf-editor-dialog form{padding:18px}.cf-editor-dialog footer button{flex:1}}

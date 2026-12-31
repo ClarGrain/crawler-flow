@@ -26,3 +26,47 @@
 .cf-complete-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 @media(max-width:850px){.cf-complete-split{grid-template-columns:1fr}.cf-complete-header{gap:8px}.cf-complete-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.cf-complete-metrics{grid-template-columns:1fr}.cf-complete-table{min-width:480px}}
+.cf-complete-page{gap:15px}
+.cf-complete-header p{margin-top:5px;}
+.cf-complete-panel .semi-card-body{gap:12px}
+.cf-complete-fields{gap:12px}
+.cf-complete-field{font-size:13px;gap:5px}
+.cf-complete-page input:not([type=checkbox]),.cf-complete-page select,.cf-complete-page textarea{background:#07131b;padding:8px 10px}
+.cf-complete-table th,.cf-complete-table td{padding:10px 12px;border-color:var(--cf-line-subtle)}
+.cf-complete-table th{background:#10252e;font-weight:600}
+.cf-complete-table tbody tr:nth-child(even){background:#0e2029}
+.cf-complete-table tbody tr:hover{background:#102b35}
+.cf-complete-metrics article{padding:13px 16px;background:linear-gradient(110deg,#0b1921,#10252e);border-color:var(--cf-line);border-radius:var(--cf-radius);gap:5px}
+.cf-complete-metrics strong{font-weight:550;font-size:26px}
+/* Measurement values use intrinsic width instead of breaking timestamp, method or quantity tokens. */
+.cf-complete-page,.cf-complete-header>div,.cf-complete-panel .semi-card-body>*,
+.cf-complete-field,.cf-complete-field>*,.cf-complete-actions{min-width:0;max-width:100%}
+.cf-complete-header>div:first-child{overflow-wrap:anywhere}
+.cf-complete-table-wrap{max-width:100%;overflow-x:auto}
+.cf-complete-table{width:max-content;min-width:100%;table-layout:auto}
+.cf-complete-table th,.cf-complete-table td{white-space:nowrap;word-break:normal;overflow-wrap:normal}
+.cf-complete-table td>.cf-complete-actions{max-width:340px;min-width:110px}
+.cf-complete-table td>div:not(.cf-complete-actions){max-width:420px}
+.cf-complete-table td>div:not(.cf-complete-actions)>p{white-space:normal;overflow-wrap:anywhere}
+.cf-complete-table td>b{display:inline-block;max-width:320px;white-space:normal;overflow-wrap:anywhere}
+.cf-cell-value{display:block;white-space:nowrap;word-break:normal;overflow-wrap:normal}
+.cf-cell-detail{min-width:0;width:clamp(154px,24vw,310px)}
+.cf-cell-detail>summary,.cf-metric-detail>summary{list-style:none;display:flex;align-items:center;gap:5px;cursor:pointer;min-width:0;max-width:100%}
+.cf-cell-detail>summary::-webkit-details-marker,.cf-metric-detail>summary::-webkit-details-marker{display:none}
+.cf-cell-detail>summary>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.cf-cell-detail>summary>small,.cf-metric-detail>summary>small{flex:none;color:var(--cf-accent);font-size:11px;font-weight:500;white-space:nowrap}
+.cf-cell-expanded{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;max-width:100%;padding:6px 0;color:var(--cf-ink);font-size:12px;line-height:1.6;user-select:text}
+.cf-complete-metrics{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.cf-complete-metrics article{min-width:0;padding:13px 15px}
+.cf-complete-metrics article>span,.cf-complete-metrics article>small{min-width:0;line-height:1.5;overflow-wrap:anywhere}
+.cf-complete-metrics article>small:has(progress){display:block}
+.cf-metric-value{display:block;min-width:0;max-width:100%;font-variant-numeric:tabular-nums;white-space:nowrap;word-break:normal;overflow-wrap:normal;overflow:hidden;text-overflow:ellipsis;line-height:1.35;font-weight:550}
+.cf-complete-metrics .cf-metric-number,.cf-native-number.cf-metric-number{font-size:26px;font-family:"Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em}
+.cf-complete-metrics .cf-metric-compact,.cf-native-number.cf-metric-compact{font:550 15px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,sans-serif;letter-spacing:0;min-height:23px}
+.cf-metric-detail{min-width:0;max-width:100%}
+.cf-metric-detail>summary>.cf-metric-value{flex:1}
+.cf-complete-field :is(input:not([type=checkbox]),select,textarea){min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+.cf-complete-field select{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-complete-panel p,.cf-complete-panel li,.cf-complete-header p{overflow-wrap:anywhere}
+@media(max-width:850px){.cf-complete-metrics{grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}}
+@media(max-width:420px){.cf-complete-metrics{grid-template-columns:1fr}}

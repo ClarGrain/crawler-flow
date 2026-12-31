@@ -32,7 +32,7 @@
     const table=document.createElement('table');table.className='ew-version-fields';const h=table.createTHead().insertRow();for(const k of ['字段','历史值','当前值'])h.append(text('th',k));
     for(const field of keys){const row=table.createTBody().insertRow();for(const val of [field,repr(ap[field],field),repr(bp[field],field)])row.append(text('td',String(val).slice(0,600)));}root.append(table);
     const button=text('button','在编辑器中恢复此节点配置');button.type='button';button.className='ew-version-restore';button.onclick=async()=>{
-     if(!confirm('将历史节点配置载入编辑草稿，当前位置与连线保持不变。确认继续？'))return;
+     if(!await cfConfirm('将历史节点配置载入编辑草稿，当前位置与连线保持不变。确认继续？'))return;
      const draft=parse(currentXML),target=nodes(draft).get(key);target.setAttribute('value',oldNode.getAttribute('value')||'');target.setAttribute('style',oldNode.getAttribute('style')||'');
      target.querySelectorAll('JsonProperty').forEach(p=>p.remove());const property=oldNode.querySelector('JsonProperty');if(property)target.append(draft.importNode(property,true));
      let currentName=query.get('name')||'';try{currentName=JSON.parse(current.querySelector('mxCell[id="0"] > JsonProperty')?.textContent||'{}').flowName||currentName;}catch(e){}

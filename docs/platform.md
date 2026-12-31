@@ -35,7 +35,7 @@
 - `GET /platform/quality/{executionId}`：仅当执行归属本租户的流程（含回收站）时，按质量报告（空值率/重复率/行数）与失败分类算 0~100 分、A~E 等级，并给出修复建议（选择器、去重、重试、登录态等）。性质为 suggestion-only：返回 autoRepairApplied=false、requiresHumanConfirmation=true，不自动改流程。
 
 ## 空结果策略（节假日无数据）
-JSON API 节点 `empty-policy`：`fail`（默认）/`skip`（别名 `ignore`，无数据合法，变量置空、emptyResult=true）/`warn`（告警日志后继续）。仅 `fail-on-empty=1` 时生效。种子「抓取每日菜价」已设 skip，节假日不再误报。
+JSON API 节点 `empty-policy`：`fail`（默认）/`skip`（别名 `ignore`，无数据合法，变量置空、emptyResult=true）/`warn`（告警日志后继续）。仅 `fail-on-empty=1` 时生效。种子「抓取每日菜价」首查当天使用 warn；当天无数据时查近七日最新发布日，再按实际发布日期采集；没有任何已发布报价时明确报告失败。已部署的流程不会被初始化 SQL 覆盖，需在编辑器中另行升级并保留历史记录。
 
 ## CI 验证
 - build job 内依次跑真 MySQL 四场景、Docker Compose 冷启动（全新卷、表数/种子/登录页/健康）、真实外网探活（example.com + 北京新发地，失败只 warning 不红 CI）。

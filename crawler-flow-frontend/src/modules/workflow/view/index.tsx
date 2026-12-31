@@ -25,7 +25,7 @@ export default function WorkflowView(){
   const [rows,setRows]=useState<Flow[]>([]),[labels,setLabels]=useState<Label[]>([]),[favorites,setFavorites]=useState<string[]>([]);
   const [draft,setDraft]=useState(''),[keyword,setKeyword]=useState(''),[enabled,setEnabled]=useState(''),[folder,setFolder]=useState(''),[tag,setTag]=useState(''),[pinned,setPinned]=useState(false),[favorite,setFavorite]=useState(false);
   const [page,setPage]=useState(1),[limit,setLimit]=useState(20),[total,setTotal]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState(''),[metadataError,setMetadataError]=useState('');
-  const [action,setAction]=useState<Action|null>(null),[busy,setBusy]=useState(false),[runId,setRunId]=useState('');
+  const [action,setAction]=useState<Action|null>(null),[busy,setBusy]=useState(false),[runId,setRunId]=useState(''),[recentLoading,setRecentLoading]=useState('');
   const [selected,setSelected]=useState<string[]>([]),[bulkResult,setBulkResult]=useState<{id:string;ok:boolean;message?:string}[]>([]);
   const [organize,setOrganize]=useState<Label|null>(null);
   const [importing,setImporting]=useState(false),[batch,setBatch]=useState(false),[paramFlow,setParamFlow]=useState<Flow|null>(null);
@@ -64,6 +64,16 @@ export default function WorkflowView(){
     try{await operation();refresh();}catch(e){Toast.error(errorMessage(e));}finally{mutation.current=false;setBusy(false);}
   }
   function submitAction(){if(action)void mutate(async()=>{await action.perform();setAction(null);});}
+  async function latestResult(row:Flow){
+    if(recentLoading)return;
+    setRecentLoading(row.id);
+    try{
+      const {data}=await api.get<{content:{id:string}[]}>('/crawler/executions',{params:{flowId:row.id,page:1,limit:1}});
+      if(!Array.isArray(data.content))throw Error('运行记录响应无效');
+      if(data.content[0]?.id)navigate('/app/executions?flowId='+encodeURIComponent(row.id)+'&executionId='+encodeURIComponent(data.content[0].id));
+      else Toast.info('该流程暂无运行记录。');
+    }catch(e){Toast.error(errorMessage(e))}finally{setRecentLoading('')}
+  }
   function askRun(row:Flow){setAction({title:'运行爬虫',description:`将正式运行「${row.name}」，可能请求外部服务、保存数据或产生通知。若要先验证，请在编辑器中使用小样本试跑。`,perform:async()=>{
     const data=bean((await api.post<Bean<{executionId?:string;reused?:boolean}>>('/crawler/run',null,{params:{id:row.id}})).data);
     if(!data.executionId)throw new Error('任务未返回执行编号，请查看运行记录');
@@ -82,7 +92,7 @@ export default function WorkflowView(){
   const folders=[...new Set(labels.map(l=>l.folder).filter((f):f is string=>!!f))].sort();
   const tags=[...new Set(labels.flatMap(l=>(l.tags||'').split(/[,，]/).filter(Boolean)))].sort();
   const columns=[
-    {title:'流程名称',dataIndex:'name',render:(_:unknown,r:Flow)=><div className="cf-flow-name"><Button theme="borderless" onClick={()=>ed(r.id)}>{r.name||'未命名流程'}</Button><Tag color={r.enabled==='1'?'green':'grey'}>{r.enabled==='1'?'调度启用':'调度停用'}</Tag>{labelById.get(r.id)?.pinned?<Tag color="amber">置顶</Tag>:null}<Button size="small" theme="borderless" disabled={busy} aria-label={favorites.includes(r.id)?'取消收藏':'收藏'} onClick={()=>toggleFavorite(r)}>{favorites.includes(r.id)?'★':'☆'}</Button><small>{labelById.get(r.id)?.folder||'未分组'} {labelById.get(r.id)?.tags||''}</small></div>},
+    {title:'流程名称',dataIndex:'name',render:(_:unknown,r:Flow)=><div className="cf-flow-name"><Button theme="borderless" onClick={()=>ed(r.id)}>{r.name||'未命名流程'}</Button><Tag color={r.enabled==='1'?'green':'grey'}>{r.enabled==='1'?'调度启用':'调度停用'}</Tag>{labelById.get(r.id)?.pinned?<Tag color="amber">置顶</Tag>:null}<Button size="small" theme="borderless" disabled={busy} aria-label={favorites.includes(r.id)?'取消收藏':'收藏'} onClick={()=>toggleFavorite(r)}>{favorites.includes(r.id)?'★':'☆'}</Button><small>{labelById.get(r.id)?.folder||'未分组'} {labelById.get(r.id)?.tags||''}</small><small>创建：<time title={String(r.createDate??'')}>{date(r.createDate)}</time></small><Button size="small" theme="borderless" loading={recentLoading===r.id} disabled={!!recentLoading&&recentLoading!==r.id} onClick={()=>void latestResult(r)}>最近结果</Button></div>},
     {title:'定时调度',dataIndex:'cron',render:(_:unknown,r:Flow)=><div className="cf-flow-detail"><b>{r.cron||'未配置 Cron'}</b><small>下次：{date(r.nextExecuteTime)}</small><Button size="small" theme="borderless" disabled={!can('edit')} onClick={()=>navigate('/app/editCron?id='+encodeURIComponent(r.id)+'&cron='+encodeURIComponent(r.cron||''))}>配置 Cron</Button></div>},
     {title:'执行情况',dataIndex:'executeCount',render:(_:unknown,r:Flow)=><div className="cf-flow-detail"><b>{r.executeCount??0} 次</b><small>上次：{date(r.lastExecuteTime)}</small></div>},
     {title:'操作',dataIndex:'id',render:(_:unknown,r:Flow)=><Space wrap>

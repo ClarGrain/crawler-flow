@@ -1,0 +1,10 @@
+/* Mobile monitors retain full alert/flow names without crossing the card boundary. */
+.cf-mobile-flow,.cf-mobile-flow .semi-card-header,.cf-mobile-flow .semi-card-header-title{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.cf-mobile-flow code{white-space:pre-wrap;overflow-wrap:anywhere}
+.cf-mobile-alert{min-width:0;max-width:100%;padding:10px 0;border-bottom:1px solid var(--cf-line-subtle)}
+.cf-mobile-alert:last-child{border-bottom:0}
+.cf-mobile-alert-message,.cf-mobile-alert-meta{display:flex;flex-wrap:wrap;align-items:flex-start;gap:7px;min-width:0}
+.cf-mobile-alert-message>span:not(.semi-tag),.cf-mobile-alert-meta>span{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal;white-space:normal}
+.cf-mobile-alert-message>span:not(.semi-tag){flex:1 1 140px}
+.cf-mobile-alert-meta{font-size:12px;color:var(--cf-muted);padding-top:5px}
+.cf-mobile-alert-meta time{font-variant-numeric:tabular-nums;white-space:nowrap}

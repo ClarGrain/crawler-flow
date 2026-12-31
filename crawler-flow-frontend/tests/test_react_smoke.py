@@ -8,7 +8,7 @@ import time
 from urllib.request import urlopen
 import unittest
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 from playwright.sync_api import expect, sync_playwright
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -17,10 +17,12 @@ FLOW_XML = json.loads(next((Path(__file__).resolve().parents[2]/"docs"/"template
 AUTH = {"authEnabled": True, "username": "离线演示管理员", "role": "admin", "tenantId": "default",
         "permissions": ["view", "edit", "run", "trace", "admin", "export"]}
 FLOW = {"id": "demo-flow", "name": "示例图书目录采集", "enabled": "1", "cron": "0 0 9 * * ?",
-        "folder": "演示流程", "tag": "图书", "tenantId": "default"}
+        "folder": "演示流程", "tag": "图书", "tenantId": "default", "createDate": "2026-11-19 10:22:30"}
 RUN = {"id": "demo-run", "flowId": "demo-flow", "flowName": "示例图书目录采集",
        "status": "SUCCESS", "startTime": "2026-12-30 09:00:00", "durationMs": 1280,
-       "outputCount": 126, "triggerType": "MANUAL"}
+       "outputCount": 126, "triggerType": "MANUAL", "savedCount": 31, "storageStatus": "TRUNCATED"}
+SHARE_ID = "a" * 32
+WIDE_OUTPUT = {**{f"field_{i}":f"真实响应字段值-{i}" for i in range(16)}, "_row":"用户数据的_row字段"}
 DASHBOARD = {"flowTotal": 8, "flowEnabled": 5, "dataSourceTotal": 3, "todayTotal": 12,
              "todaySuccessRate": .92, "alerts": {"openCount": 1}, "recentExecutions": [RUN],
              "last7Days": [{"date": f"2026-12-{d}", "total": i + 6, "success": i + 5, "failed": 1}
@@ -63,6 +65,7 @@ ENVELOPES = {
                                     "conflictCoverage":{"timezone":"Asia/Shanghai","from":"2026-12-30","until":"2027-01-06","requestedUntil":"2027-01-06","checkedEvents":21,"complete":True,"conflictCount":7,"resultsTruncated":False},
                                     "conflicts":[{"instant":"2026-12-30T01:00:00Z","participants":[{"id":"demo-flow","name":FLOW["name"],"localTime":"09:00","timezone":"Asia/Shanghai"},{"id":"market-sample","name":"商品价格摘要","localTime":"09:00","timezone":"Asia/Shanghai"}]}]},
     "/crawler/workspace/labels": [], "/crawler/workspace/favorites": [],
+    "/crawler/credentials/expiry": {"expiredCount":1,"expiringCount":0,"warnDays":7,"items":[{"name":"旧凭据待更新","expiryStatus":"expired","expiresAt":"2026-11-01"}]},
     "/crawler/data-center/datasets": [], "/crawler/credentials": {"items":[],"keyConfigured":True},
     "/platform/usage": [], "/platform/workers": [], "/platform/push/devices": [],
     "/platform/market": [], "/selector-health/summary": {}, "/selector-health/flows": [],
@@ -94,6 +97,8 @@ class ReactSmoke(unittest.TestCase):
 
     def setUp(self):
         self.requests, self.errors, self.posts = [], [], []
+        self.request_queries=[]
+        self.output_loads=0
         self.allow_run = False
         self.role = "admin"
         self.page = self.browser.new_page(viewport={"width":1440,"height":900},reduced_motion="reduce")
@@ -120,6 +125,7 @@ class ReactSmoke(unittest.TestCase):
                 return route.fulfill(json={"code":1,"data":{"executionId":"demo-run"}})
             return route.fulfill(status=403, json={"code":0,"message":"offline fixture: mutations disabled"})
         self.requests.append(path)
+        self.request_queries.append((path,parse_qs(url.query)))
         if path == "/auth/me":
             if self.role == "guest":
                 return route.fulfill(status=401, json={"code":0,"message":"未登录"})
@@ -127,7 +133,27 @@ class ReactSmoke(unittest.TestCase):
         if path == "/crawler/list":
             return route.fulfill(json={"content":[FLOW],"totalElements":1,"totalPages":1})
         if path == "/crawler/executions":
-            return route.fulfill(json={"content":[RUN,{**RUN,"id":"demo-failed","flowName":"商品价格摘要","status":"FAILED","durationMs":3317,"outputCount":0,"hasCheckpoint":True,"failureCategory":"HTTP_ERROR","errorMessage":"演示请求失败"}, {**RUN,"id":"demo-running","flowName":"示例网页采集","status":"RUNNING","outputCount":24}],"totalElements":3,"totalPages":1})
+            rows=[RUN,{**RUN,"id":"demo-failed","flowName":"商品价格摘要","status":"FAILED","durationMs":3317,"outputCount":0,"hasCheckpoint":True,"failureCategory":"HTTP_ERROR","errorMessage":"演示请求失败"}, {**RUN,"id":"demo-running","flowName":"示例网页采集","status":"RUNNING","outputCount":24}]
+            params=parse_qs(url.query)
+            if params.get("status"):
+                rows=[row for row in rows if row["status"]==params["status"][0]]
+            return route.fulfill(json={"content":rows[:int(params.get("limit",[20])[0])],"totalElements":len(rows),"totalPages":1})
+        if path in ("/crawler/executions/demo-run","/crawler/executions/"+SHARE_ID):
+            return route.fulfill(json={"code":1,"data":{**RUN,"id":path.rsplit("/",1)[-1],"qualityJson":json.dumps({"rowCount":126,"fieldCount":17,"duplicateRate":0.13,"fields":[{"name":"field_15","emptyRate":0.25,"distinctCount":4,"topValues":[{"value":"高频实际值","count":3}]}]}),"endTime":"2026-12-30 09:00:01"}})
+        if path in ("/crawler/executions/demo-run/outputs","/crawler/executions/"+SHARE_ID+"/outputs"):
+            self.output_loads+=1
+            if self.output_loads == 1:
+                return route.fulfill(json={"code":1,"data":{"rows":[],"total":0,"nextCursor":None}})
+            return route.fulfill(json={"code":1,"data":{"rows":[WIDE_OUTPUT],"total":31,"nextCursor":"next-cursor"}})
+        if path == "/crawler/data-center/datasets":
+            return route.fulfill(json={"code":1,"data":[{"id":"demo-flow","name":FLOW["name"],"enabled":"1","savedRows":31,"batches":2,"dataBytes":2048,"firstSaved":"2026-12-29 08:00:00","lastSaved":"2026-12-30 09:00:01"},{"id":"other-flow","name":"共享统计数据集","savedRows":43,"batches":3,"dataBytes":4096}]})
+        if path == "/crawler/data-center/executions":
+            return route.fulfill(json={"code":1,"data":[{**RUN,"savedRows":31}]})
+        if path == "/crawler/data-center/rows":
+            return route.fulfill(json={"code":1,"data":{"rows":[WIDE_OUTPUT],"total":1,"savedRows":31,"fields":list(WIDE_OUTPUT),"page":1,"pageSize":50,"serverSide":True}})
+        if path == "/alerts/records":
+            return route.fulfill(json={"content":[],"totalElements":0,"totalPages":0})
+
         if path == "/auth/users":
             return route.fulfill(json=[])
         if path == "/auth/audit":
@@ -265,6 +291,54 @@ class ReactSmoke(unittest.TestCase):
         self.page.get_by_role("button",name="确认",exact=True).click()
         expect(self.page.get_by_text("查看本次运行结果",exact=True)).to_be_visible()
         self.assertEqual(self.posts,[("/crawler/run","id=demo-flow","1")])
+
+    def test_workflow_creation_recent_and_share_link(self):
+        self.visit("workflow")
+        expect(self.page.get_by_text("创建：",exact=False)).to_contain_text("2026")
+        self.page.get_by_role("button",name="最近结果",exact=True).click()
+        dialog=self.page.get_by_role("dialog")
+        expect(dialog.get_by_text("用户数据的_row字段",exact=True)).to_be_visible()
+        expect(dialog.get_by_text("真实响应字段值-15",exact=True)).to_be_visible()
+        self.assertGreaterEqual(self.output_loads,2,"First same-second snapshot must be retried")
+        self.assertTrue(any(path=="/crawler/executions" and params.get("flowId")==["demo-flow"] and params.get("limit")==["1"] for path,params in self.request_queries))
+        expect(dialog.get_by_text("部分保存 31 行",exact=True)).to_be_visible()
+        dialog.get_by_role("button",name="质量报告",exact=True).click()
+        expect(dialog.get_by_text("25.0%",exact=True)).to_be_visible()
+        expect(dialog.get_by_text("高频实际值 ×3",exact=True)).to_be_visible()
+        dialog.get_by_role("button",name="关闭",exact=True).filter(has_text="关闭").click()
+        self.assertEqual(parse_qs(urlsplit(self.page.url).query).get("flowId"),["demo-flow"])
+        self.page.goto(BASE+"/history.html?flowId=demo-flow&status=SUCCESS&from=2026-12-01#execution="+SHARE_ID,wait_until="domcontentloaded")
+        expect(self.page.get_by_role("dialog").get_by_text("用户数据的_row字段",exact=True)).to_be_visible()
+        self.assertTrue(any(path=="/crawler/executions" and params.get("status")==["SUCCESS"] and params.get("from")==["2026-12-01"] and params.get("flowId")==["demo-flow"] for path,params in self.request_queries))
+        self.page.get_by_role("dialog").get_by_role("button",name="关闭",exact=True).filter(has_text="关闭").click()
+        self.assertFalse(urlsplit(self.page.url).fragment)
+        self.assertEqual(parse_qs(urlsplit(self.page.url).query).get("status"),["SUCCESS"])
+        self.assertEqual(self.errors,[])
+
+    def test_data_center_full_schema_preferences_and_scope(self):
+        self.page.add_init_script("if(localStorage.getItem('gf-parity-init')===null){localStorage.setItem('gf-data-columns-demo-flow',JSON.stringify(['field_3']));localStorage.setItem('gf-parity-init','1')}")
+        self.visit("data-center?flowId=demo-flow&executionId=demo-run")
+        expect(self.page.get_by_text("全部数据集汇总",exact=True)).to_be_visible()
+        expect(self.page.get_by_text("74",exact=True)).to_be_visible()
+        expect(self.page.get_by_text("6.0 KB",exact=True)).to_be_visible()
+        expect(self.page.get_by_role("columnheader",name="field_15",exact=True)).to_be_visible()
+        expect(self.page.get_by_text("真实响应字段值-15",exact=True)).to_be_visible()
+        expect(self.page.get_by_role("columnheader",name="field_3",exact=True)).to_have_count(0)
+        self.page.get_by_role("button",name="重置列",exact=True).click()
+        expect(self.page.get_by_role("columnheader",name="field_3",exact=True)).to_be_visible()
+        self.page.reload(wait_until="domcontentloaded")
+        expect(self.page.get_by_role("columnheader",name="field_3",exact=True)).to_be_visible()
+        expect(self.page.get_by_role("columnheader",name="field_15",exact=True)).to_be_visible()
+        self.assertTrue(any(path=="/crawler/data-center/rows" and params.get("executionId")==["demo-run"] for path,params in self.request_queries))
+        self.assertEqual(self.errors,[])
+
+    def test_dashboard_legacy_information(self):
+        self.visit("dashboard")
+        expect(self.page.get_by_text("旧凭据待更新",exact=False)).to_be_visible()
+        expect(self.page.get_by_text("部分保存",exact=True)).to_be_visible()
+        expect(self.page.get_by_text("已保存 31 行",exact=True)).to_be_visible()
+        expect(self.page.get_by_role("region",name="近七日执行统计")).to_be_visible()
+        self.assertEqual(self.errors,[])
 
     def test_mobile_shell(self):
         self.page.set_viewport_size({"width":390,"height":844})

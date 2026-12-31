@@ -1,3 +1,4 @@
+import {confirmDialog} from '../../../services/dialog';
 import {useEffect, useMemo, useState} from 'react';
 import {Banner, Button, Card, Empty, Input, Modal, Space, Table, Tag, Typography} from '@douyinfe/semi-ui';
 import {IconRefresh, IconSearch} from '@douyinfe/semi-icons';
@@ -64,7 +65,7 @@ export default function DatasourceView(){
         {canConfigure && <a href={'/app/datasource-edit?id='+encodeURIComponent(row.id)}>编辑</a>}
         {canConfigure && <a href={'/app/datasource-schema?id='+encodeURIComponent(row.id)}>表结构</a>}
         {canConfigure&&<Button size="small" disabled={!!op.busy} onClick={()=>void op.run('test',()=>mutate('/datasource/test-saved',undefined,{id:row.id}),'连接检测完成')}>连接测试</Button>}
-        {canConfigure&&<Button size="small" type="danger" disabled={!!op.busy} onClick={()=>{if(confirm('删除数据源 '+row.name+'？系统将检查引用关系。'))void op.run('remove',()=>mutate('/datasource/remove',undefined,{id:row.id}),'数据源已删除')}}>删除</Button>}
+        {canConfigure&&<Button size="small" type="danger" disabled={!!op.busy} onClick={async ()=>{if((await confirmDialog('删除数据源 '+row.name+'？系统将检查引用关系。')))void op.run('remove',()=>mutate('/datasource/remove',undefined,{id:row.id}),'数据源已删除')}}>删除</Button>}
       </Space>
     )},
   ];
@@ -96,6 +97,7 @@ export default function DatasourceView(){
           <div><Text strong>连接状态：</Text><Tag color={usage.health.status==='OK'?'green':usage.health.status==='FAILED'?'red':'grey'}>{usage.health.status==='OK'?'正常':usage.health.status==='FAILED'?'异常':'未检测'}</Tag></div>
           <div>最近检测：{usage.health.checkedAt ? typeof usage.health.checkedAt==='number'?new Date(usage.health.checkedAt).toLocaleString():usage.health.checkedAt : '无'}{usage.health.durationMs!=null&&' · '+usage.health.durationMs+' ms'}</div>
           <div>自动检查：{usage.health.automatic==='1'?'已启用（每 '+(usage.health.checkMinutes??15)+' 分钟）':'未启用'}</div>
+          {usage.health.failureCount!=null&&<div>连续失败：{usage.health.failureCount} 次</div>}
           {usage.health.lastError&&<Banner type="warning" closeIcon={null} description={usage.health.lastError}/>}
           <Title heading={6}>引用流程 ({usage.usageCount})</Title>
           {!usage.flows?.length&&<Text type="secondary">当前租户没有引用流程。</Text>}

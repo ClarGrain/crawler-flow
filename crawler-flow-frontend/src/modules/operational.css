@@ -42,3 +42,37 @@
 .cf-native-page:has(>.cf-native-card)>div.cf-native-metrics:last-child{order:2;}
 .cf-native-card [role="img"]{background:repeating-linear-gradient(to top,transparent 0,transparent 31px,#28434c55 32px,transparent 33px);border-bottom:1px solid var(--cf-line-subtle);padding-inline:5px;}
 .cf-native-card .cf-native-metrics>div{padding:6px 0 9px;border-bottom:1px solid var(--cf-line-subtle);}
+/* Dense data-first pages: compact telemetry, visible filters and actionable rows. */
+.cf-native-page{gap:15px;padding-bottom:24px}
+.cf-native-head{gap:12px;padding:2px 0 5px}
+.cf-native-title{margin:0 0 5px}
+.cf-native-metrics{gap:12px}
+.cf-native-metric,.cf-native-metrics>.semi-card{min-height:86px;background:linear-gradient(110deg,#0b1921,#10252e)!important}
+.cf-native-metric-label{margin-bottom:5px;color:var(--cf-muted);font-weight:500}
+.cf-native-number{font-weight:550;font-size:27px;letter-spacing:-.025em;font-family:"Helvetica Neue",Arial,sans-serif}
+.cf-native-filter{gap:9px}
+.cf-native-page>.cf-native-filter{padding:11px 14px}
+.cf-native-table .semi-table-thead>tr>th{font-size:12px}
+.cf-native-details{gap:4px}
+.cf-native-muted{margin:5px 0;color:var(--cf-muted)}
+.cf-native-table .semi-table-container>table{min-width:620px}
+@media(max-width:700px){.cf-native-page{gap:12px}.cf-native-metric,.cf-native-metrics>.semi-card{min-height:78px}.cf-native-number{font-size:24px}.cf-native-filter{gap:8px}.cf-native-page>.cf-native-filter{padding:10px}}
+/* Let the table scroll as a single intentional region instead of wrapping method,
+   duration and timestamps to narrow columns. Descriptions can opt into multiline. */
+.cf-native-table,.cf-native-section,.cf-native-actions,.cf-native-filter,
+.cf-native-filter label,.cf-native-metrics,.cf-native-metrics .semi-card-body{min-width:0;max-width:100%}
+.cf-native-table .semi-table-container>table{width:max-content;min-width:100%;table-layout:auto!important}
+.cf-native-table .semi-table-row-cell,.cf-native-table .semi-table-row-head{white-space:nowrap;word-break:normal;overflow-wrap:normal}
+.cf-native-table .semi-table-row-cell>.cf-native-actions{max-width:320px;min-width:145px}
+.cf-native-table .semi-table-row-cell>.cf-native-details{max-width:420px}
+.cf-native-table .semi-table-row-cell>.cf-native-details .cf-native-actions{max-width:420px}
+.cf-native-table .semi-table-row-cell>.cf-native-details .cf-native-link{max-width:280px;white-space:normal;overflow-wrap:anywhere;display:inline-block}
+.cf-native-table .semi-table-row-cell>strong{max-width:290px;display:inline-block;white-space:normal;overflow-wrap:anywhere}
+.cf-native-number{display:block;white-space:nowrap;word-break:normal;overflow-wrap:normal;max-width:100%}
+.cf-native-number:not(.cf-metric-value){font-size:clamp(17px,2.2vw,27px);overflow:hidden;text-overflow:ellipsis}
+.cf-native-metrics{grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr))}
+.cf-native-filter :is(input,select,.semi-select,.semi-input-wrapper){max-width:100%;min-width:0}
+.cf-native-details .cf-native-muted{white-space:normal;overflow-wrap:anywhere}
+.cf-native-link,.cf-native-pre{min-width:0;max-width:100%}
+.cf-inline-value{display:inline-block;white-space:nowrap;word-break:normal;overflow-wrap:normal;letter-spacing:0;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.cf-native-metrics{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}.cf-native-number.cf-metric-number{font-size:22px}.cf-native-number.cf-metric-compact{font-size:14px}}

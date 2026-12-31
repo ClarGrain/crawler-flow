@@ -43,7 +43,11 @@ with sync_playwright() as p:
  dialog=[]
  page.on('dialog',lambda d:(dialog.append(d.message),d.dismiss()))
  page.get_by_role('button',name='返回爬虫列表').click()
+ confirmation=page.get_by_role('dialog',name='离开流程编辑器')
+ expect(confirmation).to_contain_text('尚未保存')
+ confirmation.get_by_role('button',name='取消',exact=True).click()
+ expect(confirmation).not_to_be_visible()
  assert '/app/editor' in page.url,page.url
- assert dialog and '尚未保存' in dialog[0],dialog
+ assert not dialog,dialog
  print('PASS: workflow list, run confirmation/cancel, POST CSRF, real editor mxGraph inspect, dirty navigation cancellation; pageerrors:',errors)
  b.close()
