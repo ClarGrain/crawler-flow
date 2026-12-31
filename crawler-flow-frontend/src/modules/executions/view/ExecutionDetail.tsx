@@ -1,13 +1,18 @@
 import {confirmDialog} from '../../../services/dialog';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Button,Tag,Modal,SideSheet} from '@douyinfe/semi-ui';
+import {Button,Tag,SideSheet} from '@douyinfe/semi-ui';
 import {useNavigate} from 'react-router-dom';
-import {Panel,Grid,Metrics,Code,Status,Refresh,TextButton,useResource,useOperation,useCan,useAdmin,mutate,fmtTime,type Row} from '../../shared/workbench';
+import {Grid,Code,Status,useResource,useOperation,useCan,useAdmin,mutate,fmtTime,type Row} from '../../shared/workbench';
 import {duration,num,statusColor,statusLabels,storageSummary,triggerLabels} from '../../../services/operational';
 
 import './execution-detail.css';
-const titles:Record<string,string>={overview:'运行详情',outputs:'执行结果',progress:'执行节点与增量明细',requests:'请求日志',quality:'数据质量报告',checkpoint:'检查点与续跑'};
+const titles:Record<string,string>={overview:'概览',outputs:'输出结果',progress:'节点与增量明细',requests:'请求日志',quality:'质量报告',checkpoint:'检查点与续跑'};
 const failureNames:Record<string,string>={DATA_QUALITY:'数据质量验收未通过',OUTPUT_STORAGE:'结果保存失败',LOGIN_EXPIRED:'登录失效',BLOCKED_RATE_LIMIT:'被封/限流',SELECTOR_BROKEN:'选择器失效',NETWORK:'网络',OTHER:'其他'};
+function CopyText({text,label='复制全文'}:{text:string;label?:string}){
+ const [message,setMessage]=useState('');
+ useEffect(()=>setMessage(''),[text]);
+ return <><Button size="small" theme="borderless" disabled={!text} onClick={async()=>{try{await navigator.clipboard.writeText(text);setMessage('已复制')}catch{setMessage('复制失败，请选择原文手动复制。')}}}>{label}</Button>{message&&<small role="status">{message}</small>}</>
+}
 function Summary({items}:{items:[string,ReactNode][]}){return <dl className="cf-run-summary">{items.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value??'—'}</dd></div>)}</dl>}
 function Section({title,note,children}:{title:string;note?:string;children:ReactNode}){return <section className="cf-run-section"><header><h3>{title}</h3>{note&&<span>{note}</span>}</header>{children}</section>}
 function Waterfall({timings,page,setPage}:{timings:Row[];page:number;setPage:(n:number)=>void}){
@@ -29,10 +34,11 @@ function QualityReport({raw}:{raw:unknown}){
   <details><summary>原始质量报告 JSON</summary><Code value={quality}/></details></>;
 }
 
-export default function ExecutionDetail({id,onClose,initialTab='outputs'}:{id:string;onClose:()=>void;initialTab?:string}){
+export default function ExecutionDetail({id,onClose,initialTab='outputs',onTabChange}:{id:string;onClose:()=>void;initialTab?:string;onTabChange:(tab:string)=>void}){
  const base='/crawler/executions/'+encodeURIComponent(id),record=useResource<Row>(base,{},2500),nav=useNavigate(),canTrace=useCan('trace'),canExport=useCan('export'),canRun=useCan('run'),admin=useAdmin();
  const op=useOperation(record.reload);
- const [tab,setTab]=useState(initialTab in titles&&(initialTab!=='requests'||canTrace)?initialTab:'outputs'),[page,setPage]=useState(0),[cursors,setCursors]=useState<string[]>(['']),[requestPage,setRequestPage]=useState(1),[selected,setSelected]=useState(''),[legacyPage,setLegacyPage]=useState(1),[nodePage,setNodePage]=useState(1),[resume,setResume]=useState<Row|null>(null);
+ const tab=Object.prototype.hasOwnProperty.call(titles,initialTab)&&(initialTab!=='requests'||canTrace)?initialTab:'outputs';
+ const [page,setPage]=useState(0),[cursors,setCursors]=useState<string[]>(['']),[requestPage,setRequestPage]=useState(1),[selected,setSelected]=useState(''),[legacyPage,setLegacyPage]=useState(1),[nodePage,setNodePage]=useState(1),[resume,setResume]=useState<Row|null>(null);
  const state=record.data??{},storage=state.storageStatus,ready=!!record.data&&!active(state.status),trial=storage==='TEMP',legacy=storage==='LEGACY_TRIAL';
  const output=useResource<Row>(ready&&tab==='outputs'&&!trial&&!legacy?base+'/outputs':undefined,{limit:20,cursor:cursors[page]||undefined});
  const trialRows=useResource<Row[]>(ready&&trial&&tab==='outputs'?'/crawler/trials/'+encodeURIComponent(id)+'/preview':undefined);
@@ -41,10 +47,10 @@ export default function ExecutionDetail({id,onClose,initialTab='outputs'}:{id:st
  const requests=useResource<Row>(canTrace&&tab==='requests'?base+'/requests':undefined,{page:requestPage,limit:20});
  const request=useResource<Row>(canTrace&&tab==='requests'&&selected?base+'/requests/'+encodeURIComponent(selected):undefined);
  const checkpoint=useResource<Row>(state.hasCheckpoint&&(tab==='checkpoint'||tab==='overview')?base+'/checkpoint':undefined);
- const [format,setFormat]=useState('body'),[progressUpdated,setProgressUpdated]=useState(''),[copyMessage,setCopyMessage]=useState('');
+ const [format,setFormat]=useState('body'),[progressUpdated,setProgressUpdated]=useState('');
  useEffect(()=>{if(progress.data?.state)setProgressUpdated(new Date().toLocaleString('zh-CN',{hour12:false}))},[progress.data]);
  useEffect(()=>{if(tab==='requests'&&!requests.loading&&Array.isArray(requests.data?.rows)&&!requests.data.rows.some((r:Row)=>r.id===selected))setSelected(requests.data.rows[0]?.id??'')},[tab,requests.data,requests.loading,selected]);
- useEffect(()=>{setFormat('body');setCopyMessage('')},[selected]);
+ useEffect(()=>{setFormat('body')},[selected]);
  useEffect(()=>{if(tab==='progress')progress.reload()},[state.status,tab]); // reload final progress once execution completes
  // Cursor snapshots exclude the current DB second. A freshly finished execution may
  // already have saved rows, but its first snapshot still excludes them. Retry without
@@ -69,32 +75,37 @@ export default function ExecutionDetail({id,onClose,initialTab='outputs'}:{id:st
  const status=statusLabels[state.status]??state.status??'读取中',storageText=storageSummary(storage,state.savedCount);
  const downloadable=canExport&&ready&&!trial&&!legacy&&(Number(state.savedCount??0)>0||Number(output.data?.total??0)>0);
  const exports=downloadable?<><a className="cf-run-link-button" href={base+'/outputs.csv'} download>下载 CSV</a><a className="cf-run-link-button" href={base+'/outputs.jsonl'} download>下载 JSONL</a><a className="cf-run-link-button" href={base+'/outputs?limit=100'} target="_blank" rel="noopener noreferrer">输出 JSON（前100行）</a></>:null;
- const error=state.errorMessage?<div className="cf-run-error"><b>失败归因：{failureNames[state.failureCategory]??state.failureCategory??'其他'}</b><div>{state.errorMessage}</div></div>:null;
+ const error=state.errorMessage?<div className="cf-run-error"><div className="cf-run-toolbar"><b>失败归因：{failureNames[state.failureCategory]??state.failureCategory??'其他'}</b><CopyText text={state.errorMessage} label="复制错误"/></div><div className="cf-run-error-text">{state.errorMessage}</div></div>:null;
  const snapshot=state.snapshotHtml?<Section title="失败页面快照" note="响应 HTML 截断，仅显示文本，脚本不会执行"><div className="cf-run-snapshot"><Code value={state.snapshotHtml}/></div></Section>:null;
  const controls=canRun&&active(state.status)&&(state.status==='QUEUED'?['cancel']:state.status==='PAUSED'?['unpause','cancel']:['pause','cancel']).map(action=><Button key={action} size="small" disabled={!!op.busy} type={action==='cancel'?'danger':'primary'} onClick={async ()=>{if((await confirmDialog('确认'+controlLabels[action]+'此任务？')))void op.run(action,()=>mutate(base+'/'+action),action==='cancel'?'已发送取消请求':'操作已受理')}}>{controlLabels[action]}</Button>);
  const replay=()=>nav('/app/editor?id='+encodeURIComponent(state.flowId)+'&executionId='+encodeURIComponent(id));
- const switchTab=(name:string)=>{setTab(name);setNodePage(1)};
+ const switchTab=(name:string)=>{if(name!==tab)onTabChange(name)};
+ const scrollPane=useRef<HTMLDivElement>(null);
+ useEffect(()=>{setNodePage(1);scrollPane.current?.scrollTo(0,0)},[tab]);
  const checkpointReady=!!checkpoint.data&&checkpoint.data.status==='READY'&&(!checkpoint.data.leaseUntil||!(new Date(checkpoint.data.leaseUntil).valueOf()>Date.now()));
  const resumeControls=canRun&&state.hasCheckpoint&&[['from_failure','断点续跑'],['retry_failed_queue','重跑失败队列'],['restart','从头重跑']].map(([mode,label])=><Button size="small" key={mode} disabled={!!op.busy||!checkpointReady} onClick={async ()=>{if(!(await confirmDialog(label+'可能重新执行外部操作，确认继续？')))return;void op.run('resume',async()=>{const r=await mutate<Row>(base+'/resume',{mode});setResume(r);checkpoint.reload();if(r.success!==true||r.leaseLost||r.checkpointConsumed===false)throw Error(r.error||'续跑尚未确认成功，请核对记录');return r},'续跑完成')}}>{label}</Button>);
  const resumeResult=resume?<div><p>续跑输出 {resume.outputCount??'—'} 行</p>{resume.executionId&&<Button onClick={()=>nav('/app/executions?executionId='+encodeURIComponent(resume.executionId)+'&detailTab=overview')}>查看新执行记录</Button>}<details><summary>完整续跑结果</summary><Code value={resume}/></details></div>:null;
  const notices=<Status error={record.error||op.error} message={op.message} loading={record.loading&&!record.data}/>;
  const overviewFields=<Summary items={[['状态',<Tag color={statusColor(state.status)}>{status}</Tag>],['触发方式',triggerLabels[state.triggerType]??state.triggerType??'—'],['开始时间',<time className="cf-run-nowrap-time">{fmtTime(state.startTime)}</time>],['结束时间',<time className="cf-run-nowrap-time">{fmtTime(state.endTime??state.finishTime)}</time>],['耗时',duration(state.durationMs)],['输出行数',num(state.outputCount)],['正式已保存',num(state.savedCount)],['保存状态',storageText||'—']]}/>;
- // Separate the original inspector from wide output/request tools, instead of
- // burying all functions behind one huge result modal.
- if(tab==='overview')return <SideSheet visible placement="right" width="min(620px,96vw)" className="cf-run-drawer" title={<div className="cf-run-title"><strong>{state.flowName??'运行详情'}</strong><small className="cf-run-title-meta"><span>运行记录 #{id}</span>{state.startTime&&<time>{fmtTime(state.startTime)}</time>}</small></div>} aria-label="运行详情" onCancel={onClose} footer={<div className="cf-run-pager"><Button size="small" onClick={fullRefresh}>刷新详情</Button><Button onClick={onClose}>关闭</Button></div>}><div className="cf-run-content">
-  {notices}{overviewFields}{error}
-  <div className="cf-run-toolbar cf-run-overview-actions"><Button size="small" theme="solid" onClick={()=>switchTab('outputs')}>查看结果</Button>{canTrace&&<Button size="small" onClick={()=>switchTab('requests')}>请求日志</Button>}<Button size="small" onClick={()=>switchTab('progress')}>节点与明细</Button>{state.flowId&&<><Button size="small" onClick={replay}>画布回放</Button><Button size="small" onClick={()=>dataCenter()}>数据中心</Button></>}{state.hasCheckpoint&&<Button size="small" onClick={()=>switchTab('checkpoint')}>检查点</Button>}{resumeControls}{controls}{exports}</div>
-  {resumeResult}{exportCap&&downloadable&&<p className="cf-run-muted">直接下载最多 10,000 行，完整数据请在数据中心异步导出。</p>}
-  <Section title="节点耗时瀑布"><Waterfall timings={timings} page={nodePage} setPage={setNodePage}/></Section>{snapshot}
-  <Section title="数据质量" note="本次输出数据的完整性概览"><QualityReport raw={state.qualityJson}/></Section>
- </div></SideSheet>;
  const outputPaging=legacy?<div className="cf-run-output-pager"><span>第 {legacyPage} 页，共 {legacyRows.data?.savedRows??'—'} 行</span><Button disabled={legacyPage===1||legacyRows.loading} onClick={()=>setLegacyPage(p=>p-1)}>上一页</Button><Button disabled={legacyRows.loading||legacyPage*50>=(legacyRows.data?.savedRows??0)} onClick={()=>setLegacyPage(p=>p+1)}>下一页</Button></div>:!trial?<div className="cf-run-output-pager"><span>快照共 {output.data?.total??'—'} 行 · 第 {page+1} 页{rows.length?'（'+(rowStart+1)+'–'+(rowStart+rows.length)+' 行）':''}</span>
     <Button disabled={page===0||output.loading} onClick={()=>setPage(p=>p-1)}>上一页</Button><Button disabled={output.loading||!output.data?.nextCursor} onClick={()=>{setCursors(c=>{const n=[...c];n[page+1]=output.data?.nextCursor??'';return n});setPage(p=>p+1)}}>下一页</Button>
     </div>:null;
- return <Modal centered title={<div className="cf-run-modal-title"><span className="cf-run-symbol" aria-hidden="true">{tab==='requests'?'{ }':tab==='outputs'?'▤':'◷'}</span><div className="cf-run-title"><strong>{titles[tab]}</strong><small className="cf-run-title-meta"><span>{state.flowName??id}</span><time>{fmtTime(state.startTime)}</time><span>{status}</span></small></div></div>} visible className={'cf-run-modal cf-run-modal-'+tab} onCancel={onClose} width={tab==='requests'?'min(1090px,95vw)':'min(980px,94vw)'} footer={<div className="cf-run-modal-footer"><div>{tab==='outputs'&&ready&&outputPaging}</div><div className="cf-run-pager"><Button size="small" onClick={fullRefresh}>刷新</Button>{state.flowId&&<Button size="small" onClick={replay}>在画布回放 →</Button>}<Button onClick={onClose}>关闭</Button></div></div>}><div className="cf-run-content">
-  {notices}
-  <div className="cf-run-toolbar cf-run-mode-links">{[['overview','运行详情'],['outputs','输出结果'],['progress','节点与增量明细'],...(canTrace?[['requests','请求日志']]:[]),...(state.hasCheckpoint?[['checkpoint','检查点']]:[]),['quality','质量报告']].map(([key,label])=><Button key={key} size="small" theme={tab===key?'solid':'borderless'} aria-pressed={tab===key} onClick={()=>switchTab(key)}>{label}</Button>)}</div>
-  <div className="cf-run-toolbar cf-run-compact"><Tag color={statusColor(state.status)}>{status}</Tag><span>触发 {triggerLabels[state.triggerType]??state.triggerType??'—'}</span><span>耗时 <strong>{duration(state.durationMs)}</strong></span><span>输出 <strong>{num(state.outputCount)}</strong> 行</span>{storageText&&<Tag>{storageText}</Tag>}<div className="cf-run-times"><span className="cf-run-time">开始 <time>{fmtTime(state.startTime)}</time></span><span className="cf-run-time">结束 <time>{fmtTime(state.endTime??state.finishTime)}</time></span>{controls}</div></div>
+ const tabList=['overview','outputs','progress',...(canTrace?['requests']:[]),'quality',...(state.hasCheckpoint||tab==='checkpoint'?['checkpoint']:[])];
+ return <SideSheet visible placement="right" width="min(1360px,96vw)" className="cf-run-drawer" title={<div className="cf-run-title"><strong title={state.flowName??id}>{state.flowName??'运行详情'}</strong><small className="cf-run-title-meta"><span title={id}>运行记录 #{id}</span>{state.startTime&&<time>{fmtTime(state.startTime)}</time>}<Tag color={statusColor(state.status)}>{status}</Tag></small></div>} aria-label="运行详情" closeOnEsc onCancel={onClose} footer={<div className="cf-run-drawer-footer"><div className="cf-run-toolbar">{state.flowId&&<><Button size="small" onClick={replay}>在画布回放 →</Button><Button size="small" onClick={()=>dataCenter()}>数据中心</Button></>}</div><div className="cf-run-pager"><Button size="small" onClick={fullRefresh}>刷新详情</Button><Button onClick={onClose}>关闭</Button></div></div>}>
+  <div className="cf-run-shell">
+   <nav className="cf-run-toolbar cf-run-mode-links" aria-label="详情视图">{tabList.map(key=><Button key={key} size="small" theme={tab===key?'solid':'borderless'} aria-pressed={tab===key} onClick={()=>switchTab(key)}>{titles[key]}</Button>)}</nav>
+   <div className="cf-run-pane">
+   <div className="cf-run-scroll" ref={scrollPane}>
+    <div className="cf-run-content">
+     {notices}
+     <div className="cf-run-toolbar cf-run-compact"><span>触发 {triggerLabels[state.triggerType]??state.triggerType??'—'}</span><span>耗时 <strong>{duration(state.durationMs)}</strong></span><span>输出 <strong>{num(state.outputCount)}</strong> 行</span>{storageText&&<Tag>{storageText}</Tag>}<div className="cf-run-times"><span className="cf-run-time">开始 <time>{fmtTime(state.startTime)}</time></span><span className="cf-run-time">结束 <time>{fmtTime(state.endTime??state.finishTime)}</time></span>{tab!=='overview'&&tab!=='progress'&&controls}</div></div>
+     {tab==='overview'&&<div className="cf-run-overview">
+  {overviewFields}{error}
+  <div className="cf-run-toolbar cf-run-overview-actions"><Button size="small" theme="solid" onClick={()=>switchTab('outputs')}>查看结果</Button>{canTrace&&<Button size="small" onClick={()=>switchTab('requests')}>查看请求日志</Button>}<Button size="small" onClick={()=>switchTab('progress')}>查看节点与明细</Button><Button size="small" onClick={()=>switchTab('quality')}>查看质量报告</Button>{state.hasCheckpoint&&<Button size="small" onClick={()=>switchTab('checkpoint')}>查看检查点</Button>}{resumeControls}{controls}{exports}</div>
+  {resumeResult}{exportCap&&downloadable&&<p className="cf-run-muted">直接下载最多 10,000 行，完整数据请在数据中心异步导出。</p>}
+  <Section title="节点耗时瀑布"><Waterfall timings={timings} page={nodePage} setPage={setNodePage}/></Section>{snapshot}
+  <Section title="数据质量" note="本次输出数据的完整性概览"><QualityReport raw={state.qualityJson}/></Section>
+     </div>}
  {tab==='outputs'&&<section className="cf-run-output"><div className="cf-run-toolbar cf-run-output-head"><strong>{record.data?'共输出 '+num(state.outputCount)+' 行'+(!trial&&!legacy?'，已保存 '+num(state.savedCount)+' 行':''):'正在读取执行结果'}</strong>{exports}</div>{error}
    {!ready?<p>{record.data?'任务排队或运行中，将自动更新状态。':'正在读取执行详情。'}</p>:<>
    <Status error={output.error||trialRows.error||legacyRows.error} loading={output.loading||trialRows.loading||legacyRows.loading}/>
@@ -119,13 +130,18 @@ export default function ExecutionDetail({id,onClose,initialTab='outputs'}:{id:st
    <div className="cf-run-trace">
     <aside className="cf-run-trace-side" aria-label="请求列表"><div className="cf-run-trace-list">{requestRows.length?requestRows.map(r=><button type="button" key={r.id} className="cf-run-trace-item" aria-current={selected===r.id} onClick={()=>setSelected(r.id)}><span className="cf-run-trace-status"><b>{r.method??'—'}</b><i className={Number(r.success)?'good':'bad'}>{r.statusCode??'未响应'}</i><time>{duration(r.durationMs)}</time></span><strong>{r.nodeName??r.nodeId??'节点'} · 第 {r.attempt??'—'} 次</strong><small title={r.url??'未记录 URL'}>{r.url??'未记录 URL'}</small></button>):<p className="cf-run-muted">暂无请求日志。历史运行不会补录，新任务请在请求完成后刷新。</p>}</div>
     <div className="cf-run-pager"><Button size="small" disabled={requestPage===1||requests.loading} onClick={()=>{setSelected('');setRequestPage(n=>n-1)}}>上一页</Button><span>{requestPage} / {Math.max(1,Math.ceil((requests.data?.total??0)/20))}</span><Button size="small" disabled={requests.loading||requestPage*20>=(requests.data?.total??0)} onClick={()=>{setSelected('');setRequestPage(n=>n+1)}}>下一页</Button></div></aside>
-    <section className="cf-run-trace-detail" aria-label="请求详情" aria-live="polite"><Status loading={request.loading}/>{request.data&&(()=>{const row=request.data,raw=row.responseBody??'',parsed=parse(raw),json=typeof parsed==='object'&&parsed!=null;return <><div className="cf-run-trace-status"><b>{row.method??'—'}</b><i className={Number(row.success)?'good':'bad'}>{row.statusCode??'未响应'}</i><time>{duration(row.durationMs)}</time></div><div className="cf-run-url-row"><h3 className="cf-run-url" title={row.url??'未记录 URL'}>{row.url??'未记录 URL'}</h3>{row.url&&<Button size="small" theme="borderless" onClick={async()=>{try{await navigator.clipboard.writeText(row.url);setCopyMessage('已复制 URL')}catch{setCopyMessage('复制失败，请查看地址提示后手动复制。')}}}>复制 URL</Button>}</div>{copyMessage&&<small role="status">{copyMessage}</small>}<p className="cf-run-muted cf-run-title-meta"><span>{row.nodeName??row.nodeId} · {row.nodeShape??''} · 第 {row.attempt??'—'} 次请求</span><time>{fmtTime(row.startedAt)}</time></p>{row.errorMessage&&<div className="cf-run-error">{row.errorMessage}</div>}
-     <div className="cf-run-toolbar">{[['body','响应正文'],...(json?[['json','格式化 JSON']]:[]),...(row.responseHeaders?[['headers','响应头']]:[])].map(([value,label])=><Button size="small" key={value} theme={format===value?'solid':'borderless'} aria-pressed={format===value} onClick={()=>setFormat(value)}>{label}</Button>)}</div>
-     <pre className="cf-run-trace-raw" tabIndex={0}>{format==='json'&&json?JSON.stringify(parsed,null,2):format==='headers'&&row.responseHeaders?typeof row.responseHeaders==='string'?row.responseHeaders:JSON.stringify(row.responseHeaders,null,2):String(raw||'本次请求没有可显示的响应正文。')}</pre><p className={Number(row.bodyTruncated)>0?'cf-run-warning':'cf-run-muted'}>{Number(row.bodyTruncated)>0?'响应已截断。':''}仅显示脱敏后的内容，页面脚本不会执行。</p>
+    <section className="cf-run-trace-detail" aria-label="请求详情" aria-live="polite"><Status loading={request.loading}/>{request.data&&(()=>{const row=request.data,raw=row.responseBody??'',parsed=parse(raw),json=typeof parsed==='object'&&parsed!=null,text=format==='json'&&json?JSON.stringify(parsed,null,2):format==='headers'&&row.responseHeaders?typeof row.responseHeaders==='string'?row.responseHeaders:JSON.stringify(row.responseHeaders,null,2):String(raw||'本次请求没有可显示的响应正文。');return <><div className="cf-run-trace-status"><b>{row.method??'—'}</b><i className={Number(row.success)?'good':'bad'}>{row.statusCode??'未响应'}</i><time>{duration(row.durationMs)}</time></div><div className="cf-run-url-row"><h3 className="cf-run-url" title={row.url??'未记录 URL'}>{row.url??'未记录 URL'}</h3>{row.url&&<CopyText text={row.url} label="复制 URL"/>}</div><p className="cf-run-muted cf-run-title-meta"><span>{row.nodeName??row.nodeId} · {row.nodeShape??''} · 第 {row.attempt??'—'} 次请求</span><time>{fmtTime(row.startedAt)}</time></p>{row.errorMessage&&<div className="cf-run-error">{row.errorMessage}</div>}
+     <div className="cf-run-toolbar">{[['body','响应正文'],...(json?[['json','格式化 JSON']]:[]),...(row.responseHeaders?[['headers','响应头']]:[])].map(([value,label])=><Button size="small" key={value} theme={format===value?'solid':'borderless'} aria-pressed={format===value} onClick={()=>setFormat(value)}>{label}</Button>)}<CopyText text={text} label="复制响应"/></div>
+     <pre className="cf-run-trace-raw" tabIndex={0}>{text}</pre><p className={Number(row.bodyTruncated)>0?'cf-run-warning':'cf-run-muted'}>{Number(row.bodyTruncated)>0?'响应已截断。':''}仅显示脱敏后的内容，页面脚本不会执行。</p>
     </>})()}{!request.data&&!request.loading&&<p className="cf-run-muted">选择左侧请求查看响应。</p>}</section>
    </div>
   </>}
   {tab==='checkpoint'&&<Section title="检查点与续跑"><Status error={checkpoint.error}/>{checkpoint.data&&<><Summary items={[['检查点状态',checkpoint.data.status],['失败节点',checkpoint.data.failedNodeName??checkpoint.data.failedNodeId],['失败归因',checkpoint.data.failureCategoryLabel??checkpoint.data.failureCategory],['HTTP 状态',checkpoint.data.statusCode??'—'],['成功次数',num(checkpoint.data.successCount)],['失败次数',num(checkpoint.data.failureCount)],['创建时间',fmtTime(checkpoint.data.createDate)],['租约截止',fmtTime(checkpoint.data.leaseUntil)]]}/>{!checkpointReady&&<p>检查点已占用、消耗或不可续跑，请先核对状态。</p>}{checkpoint.data.errorMessage&&<div className="cf-run-error">{checkpoint.data.errorMessage}</div>}{['completedNodes','loopProgress','cursor','failedQueue','snapshotHtml'].filter(k=>checkpoint.data?.[k]!=null).map(k=><details key={k}><summary>{({completedNodes:'已完成节点',loopProgress:'循环进度',cursor:'游标',failedQueue:'失败队列',snapshotHtml:'失败页面快照（纯文本）'} as Record<string,string>)[k]}</summary><Code value={checkpoint.data?.[k]}/></details>)}<details><summary>完整检查点 JSON</summary><Code value={checkpoint.data}/></details></>}<div className="cf-run-toolbar">{resumeControls}</div>{resumeResult}</Section>}
   {tab==='quality'&&<Section title="数据质量" note="本次输出数据的完整性概览"><QualityReport raw={state.qualityJson}/></Section>}
- </div></Modal>
+    </div>
+   </div>
+   {tab==='outputs'&&ready&&outputPaging&&<div className="cf-run-output-pagebar">{outputPaging}</div>}
+   </div>
+  </div>
+ </SideSheet>
 }
