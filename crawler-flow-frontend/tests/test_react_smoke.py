@@ -2,6 +2,10 @@
 import os
 import json
 import re
+import socket
+import subprocess
+import time
+from urllib.request import urlopen
 import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -182,8 +186,54 @@ class ReactSmoke(unittest.TestCase):
             expect(self.page.locator(".cf-main iframe")).to_have_count(0)
             expect(self.page.get_by_text("完整原版工作台",exact=True)).to_have_count(0)
 
+    def test_dev_editor_redirect(self):
+        # Verify the development server itself, not just the Vite closeBundle output.
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        root = DIST.parent
+        base = f"http://127.0.0.1:{port}"
+        process = subprocess.Popen(["node", "node_modules/vite/bin/vite.js",
+                                    "--host", "127.0.0.1", "--port", str(port), "--strictPort"],
+                                   cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+        try:
+            deadline = time.monotonic() + 30
+            while True:
+                if process.poll() is not None or time.monotonic() > deadline:
+                    self.fail("Vite dev server failed to start")
+                try:
+                    with urlopen(base + "/", timeout=1) as response:
+                        if response.status == 200:
+                            break
+                except OSError:
+                    time.sleep(.2)
+            self.page.unroute("**/*")
+            def dev_route(route):
+                path = urlsplit(route.request.url).path
+                if urlsplit(route.request.url).hostname != "127.0.0.1":
+                    route.abort()
+                elif path.split("/")[1] in {"auth", "crawler", "dashboard", "rest", "platform", "ai", "alerts", "selector-health", "templates", "api", "actuator", "export", "execution", "task", "datasource", "function", "job", "proxy", "data-center"}:
+                    self.serve(route)
+                else:
+                    route.continue_()
+            self.page.route("**/*", dev_route)
+            self.page.goto(base + "/editor.html?id=demo-flow#preview", wait_until="domcontentloaded")
+            self.page.wait_for_url("**/app/editor?id=demo-flow#preview", timeout=60000)
+            expect(self.page.locator(".cf-shell")).to_be_visible(timeout=60000)
+            child = self.page.frame_locator('iframe[title="完整流程编辑器"]')
+            expect(child.locator(".gf-flow-node")).to_have_count(6, timeout=60000)
+            self.assertEqual(self.errors, [])
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
     def test_editor_legacy_and_return(self):
-        self.page.goto(BASE+"/app/editor?id=demo-flow",wait_until="domcontentloaded")
+        self.page.goto(BASE+"/editor.html?id=demo-flow#preview",wait_until="domcontentloaded")
+        self.page.wait_for_url("**/app/editor?id=demo-flow#preview")
         expect(self.page.locator(".cf-shell")).to_be_visible()
         frame=self.page.locator('iframe[title="完整流程编辑器"]')
         expect(frame).to_be_visible()
