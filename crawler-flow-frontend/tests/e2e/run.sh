@@ -7,7 +7,10 @@ cd "$(dirname "$0")/../../.."
 export E2E_RUN_ID="cfe2e-$(python -c 'import uuid; print(uuid.uuid4().hex[:12])')"
 export MYSQL_VOLUME_NAME="$E2E_RUN_ID-mysql" ARTIFACT_VOLUME_NAME="$E2E_RUN_ID-artifacts"
 export APP_BIND_HOST=127.0.0.1 DB_USERNAME=root GF_ADMIN_USERNAME=admin
-unset GF_CREDENTIAL_KEY GF_CREDENTIAL_KEY_PREVIOUS GF_EXPORT_SECRET
+unset GF_CREDENTIAL_KEY_PREVIOUS
+# Fresh per-run keys preserve encryption and signed-download checks without production secrets.
+export GF_CREDENTIAL_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+export GF_EXPORT_SECRET="$(python -c 'import secrets; print(secrets.token_hex(32))')"
 export GF_PRODUCTION=false GF_COOKIE_SECURE=false GF_PUBLIC_SCHEME=http
 export DB_PASSWORD="$(python -c 'import secrets; print(secrets.token_hex(18))')"
 export GF_ADMIN_PASSWORD="$(python -c 'import secrets; print(secrets.token_hex(18))')"
