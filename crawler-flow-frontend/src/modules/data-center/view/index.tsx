@@ -3,6 +3,7 @@ import {Banner,Button,Card,Empty,Input,Modal,Pagination,Select,Space,Table,Tag,T
 import {IconRefresh,IconSearch} from '@douyinfe/semi-icons';
 import {api} from '../../../services/api';
 import {useAuthStore} from '../../../stores/auth';
+import DataGovernance from './DataGovernance';
 
 interface Envelope<T>{code:number;message?:string;data:T}
 interface Dataset {id:string;name:string;enabled?:string;savedRows:number;batches:number;firstSaved?:string;lastSaved?:string;dataBytes?:number}
@@ -29,8 +30,8 @@ export default function DataCenterView(){
   const canExport=!!user&&(!user.authEnabled||user.role==='admin'||user.permissions?.includes('export'));
   const [datasets,setDatasets]=useState<Dataset[]>([]);
   const [executions,setExecutions]=useState<Execution[]>([]);
-  const [flowId,setFlowId]=useState('');
-  const [executionId,setExecutionId]=useState('');
+  const [flowId,setFlowId]=useState(new URLSearchParams(location.search).get('flowId')||'');
+  const [executionId,setExecutionId]=useState(new URLSearchParams(location.search).get('executionId')||'');
   const [search,setSearch]=useState('');
   const [q,setQ]=useState('');
   const [sort,setSort]=useState('');
@@ -47,6 +48,9 @@ export default function DataCenterView(){
   const [rowError,setRowError]=useState('');
   const [fieldsRequested,setFieldsRequested]=useState<string[]|null>(null);
   const [detail,setDetail]=useState<Record<string,unknown>|null>(null);
+  const [image,setImage]=useState(''),[imageError,setImageError]=useState('');
+  useEffect(()=>()=>{if(image)URL.revokeObjectURL(image)},[image]);
+  async function previewImage(url:string){if(!window.confirm('从公网授权目标读取图片进行安全预览？不携带登录凭据，最大 3MB。'))return;setImageError('');try{const {data}=await api.get<Blob>('/crawler/data-center/image',{params:{flowId,url},responseType:'blob'});if(!data.type.startsWith('image/'))throw Error('响应不是可预览图片');setImage(URL.createObjectURL(data))}catch(e){setImageError(fail(e))}}
   useEffect(()=>{
     const c=new AbortController();
     setDatasetsLoading(true);setDatasetError('');
@@ -107,7 +111,7 @@ export default function DataCenterView(){
       <Space><Button icon={<IconRefresh/>} onClick={()=>setRefresh(r=>r+1)} loading={datasetsLoading||rowsLoading}>刷新</Button>
         {canExport&&flowId&&<Button theme="solid" disabled={rowsLoading||!!rowError} onClick={()=>location.assign(downloadUrl())}>导出当前筛选结果 Excel</Button>}</Space>
     </div>
-    <Banner type="info" closeIcon={null} description={<span>当前原生界面覆盖数据集浏览、批次、排序、搜索与 Excel 导出。比较、质量规则、数据分析、定时导出、自动归档、清理及其他格式导出请在<a href={'/data-center.html'+(flowId?'?flowId='+encodeURIComponent(flowId):'')}>旧版完整数据中心</a>完成。</span>}/>
+
     {datasetError&&<Banner type="danger" closeIcon={null} description={datasetError}/>}
     <Card title="数据集" headerLine={false}>
       <Space wrap>
@@ -137,7 +141,7 @@ export default function DataCenterView(){
         <Text type="secondary">显示 {displayFields.length} / {fields.length} 列（默认最多前 12 列）</Text>
         <Select multiple filter style={{width:350}} value={displayFields} onChange={v=>setFieldsRequested(Array.isArray(v)?v.map(String):[])}
           placeholder="选择显示字段" optionList={fields.map(name=>({value:name,label:name}))}/>
-        <Button theme="borderless" size="small" onClick={()=>setFieldsRequested(null)}>重置列</Button>
+        <Button theme="borderless" size="small" onClick={()=>setFieldsRequested(null)}>重置列</Button><Button size="small" onClick={()=>void navigator.clipboard.writeText(JSON.stringify(rowList.map(r=>Object.fromEntries(displayFields.map(f=>[f,r.data[f]]))),null,2))}>复制当前页 JSON</Button>
       </div>}
       {rowError&&<Banner type="danger" closeIcon={null} description={rowError}/>}
       <Table columns={columns} dataSource={rowList} rowKey="key" pagination={false} loading={rowsLoading}
@@ -145,8 +149,9 @@ export default function DataCenterView(){
       {data&&<div className="mt-4 flex justify-end"><Pagination total={data.total} currentPage={page} pageSize={pageSize}
         showSizeChanger pageSizeOpts={[20,50,100,200]} onPageChange={setPage} onPageSizeChange={size=>{setPageSize(size);setPage(1);}}/></div>}
     </Card>
+    {flowId&&<DataGovernance key={JSON.stringify([flowId,executionId,q,sort,desc])} flowId={flowId} flowName={dataset?.name??flowId} executionId={executionId} q={q} fields={fields} visible={displayFields} sort={sort} desc={desc} total={data?.total??0} ready={!rowsLoading&&!rowError&&!!data} batches={executions} onRefresh={()=>setRefresh(r=>r+1)}/>}
     <Modal title="数据行明细" visible={detail!==null} width={720} onCancel={()=>setDetail(null)} footer={<Button onClick={()=>setDetail(null)}>关闭</Button>}>
-      <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:'58vh',overflow:'auto',margin:0}}>{detail?JSON.stringify(detail,null,2):''}</pre>
+      <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:'58vh',overflow:'auto',margin:0}}>{detail?JSON.stringify(detail,null,2):''}</pre>{detail&&Object.entries(detail).filter(([k,v])=>typeof v==='string'&&/^https?:\/\//i.test(v)&&(/image|图片|封面/i.test(k)||/\.(png|jpe?g|webp|gif)(?:[?#]|$)/i.test(v))).map(([k,v])=><Button key={k} onClick={()=>void previewImage(String(v))}>安全预览 {k}</Button>)}{imageError&&<Banner type="danger" description={imageError}/>}{image&&<img alt="安全预览图片" src={image} style={{maxWidth:'100%',maxHeight:360}}/>}
     </Modal>
   </div>;
 }

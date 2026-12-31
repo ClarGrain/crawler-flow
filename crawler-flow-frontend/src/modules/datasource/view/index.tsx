@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useState} from 'react';
 import {Banner, Button, Card, Empty, Input, Modal, Space, Table, Tag, Typography} from '@douyinfe/semi-ui';
 import {IconRefresh, IconSearch} from '@douyinfe/semi-icons';
+import {mutate,useOperation} from '../../shared/workbench';
 import {api} from '../../../services/api';
 import {useAuthStore} from '../../../stores/auth';
 interface Source {
@@ -23,6 +24,7 @@ export default function DatasourceView(){
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState('');
   const [refresh,setRefresh]=useState(0);
+  const op=useOperation(()=>setRefresh(r=>r+1));
   const [selected,setSelected]=useState<Source|null>(null);
   const [usage,setUsage]=useState<SourceUsage|null>(null);
   const [usageError,setUsageError]=useState('');
@@ -59,8 +61,10 @@ export default function DatasourceView(){
     {title:'操作',dataIndex:'id',width:260,render:(_:string,row:Source)=>(
       <Space wrap>
         <Button size="small" theme="borderless" onClick={()=>setSelected(row)}>引用 / 健康</Button>
-        {canConfigure && <a href={'/datasource-edit.html?id='+encodeURIComponent(row.id)}>编辑（旧版）</a>}
-        {canConfigure && <a href={'/datasource-schema.html?id='+encodeURIComponent(row.id)}>表结构（旧版）</a>}
+        {canConfigure && <a href={'/app/datasource-edit?id='+encodeURIComponent(row.id)}>编辑</a>}
+        {canConfigure && <a href={'/app/datasource-schema?id='+encodeURIComponent(row.id)}>表结构</a>}
+        {canConfigure&&<Button size="small" disabled={!!op.busy} onClick={()=>void op.run('test',()=>mutate('/datasource/test-saved',undefined,{id:row.id}),'连接检测完成')}>连接测试</Button>}
+        {canConfigure&&<Button size="small" type="danger" disabled={!!op.busy} onClick={()=>{if(confirm('删除数据源 '+row.name+'？系统将检查引用关系。'))void op.run('remove',()=>mutate('/datasource/remove',undefined,{id:row.id}),'数据源已删除')}}>删除</Button>}
       </Space>
     )},
   ];
@@ -70,10 +74,11 @@ export default function DatasourceView(){
         <div><Title heading={3} style={{margin:0}}>数据源管理</Title><Text type="secondary">查看当前租户的数据连接及其引用关系。</Text></div>
         <Space>
           <Button icon={<IconRefresh/>} onClick={()=>setRefresh(r=>r+1)} loading={loading}>刷新</Button>
-          {canConfigure&&<Button theme="solid" onClick={()=>location.assign('/datasource-edit.html')}>添加数据源（旧版）</Button>}
+          {canConfigure&&<Button theme="solid" onClick={()=>location.assign('/app/datasource-edit')}>添加数据源</Button>}
         </Space>
       </div>
-      <Banner type="info" closeIcon={null} description={<span>新界面支持列表、搜索、依赖及健康状态查询。添加、修改、删除、连接测试与表映射仍使用原有完整功能：<a href="/datasources.html">打开旧版数据源页面</a>。</span>}/>
+
+      {op.error&&<Banner type="danger" description={op.error}/>} {op.message&&<Banner type="success" description={op.message}/>}
       {error&&<Banner type="danger" closeIcon={null} description={error}/>}
       <Card headerLine={false} title="连接列表" headerExtraContent={<Text type="secondary">共 {sources.length} 个数据源</Text>}>
         <div className="mb-4 flex gap-3 items-center flex-wrap">
@@ -94,9 +99,9 @@ export default function DatasourceView(){
           {usage.health.lastError&&<Banner type="warning" closeIcon={null} description={usage.health.lastError}/>}
           <Title heading={6}>引用流程 ({usage.usageCount})</Title>
           {!usage.flows?.length&&<Text type="secondary">当前租户没有引用流程。</Text>}
-          {(usage.flows||[]).map(flow=><div key={flow.id}><a href={flow.archived?'/trash.html':'/editor.html?id='+encodeURIComponent(flow.id)}>{flow.name}</a>{flow.archived&&'（回收站）'}</div>)}
+          {(usage.flows||[]).map(flow=><div key={flow.id}><a href={flow.archived?'/app/trash':'/app/editor?id='+encodeURIComponent(flow.id)}>{flow.name}</a>{flow.archived&&'（回收站）'}</div>)}
           {!!usage.otherTenantCount&&<Text type="secondary">另有 {usage.otherTenantCount} 个其他租户流程引用，详情不显示。</Text>}
-          {selected&&canConfigure&&<a href={'/datasource-schema.html?id='+encodeURIComponent(selected.id)}>前往旧版进行连接检测、策略配置与表映射</a>}
+          {selected&&canConfigure&&<a href={'/app/datasource-schema?id='+encodeURIComponent(selected.id)}>连接检测、策略配置与表映射</a>}
         </div>}
       </Modal>
     </div>

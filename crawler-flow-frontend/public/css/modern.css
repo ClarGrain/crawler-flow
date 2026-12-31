@@ -341,3 +341,21 @@ hr{background:var(--gf-border-soft);height:1px;border:none}
   .gf-inline-form{padding:16px}
   .gf-inline-form .layui-btn{flex:1}
 }
+
+/* Phase 2: shared CrawlerFlow command-center surfaces across embedded legacy features. */
+:root{
+  --gf-bg:#071219;--gf-rail:#0b1820;--gf-card:#0d1c25;--gf-panel:#112630;
+  --gf-border:#253e49;--gf-border-soft:#1a303a;--gf-hover:#193640;--gf-outline:#355560;
+  --gf-ink:#edf8fc;--gf-ink-2:#c6dbe3;--gf-muted:#9bb7c4;--gf-faint:#86a4b0;
+  --gf-radius:12px;--gf-radius-sm:7px;--gf-shadow:0 4px 16px #0002;--gf-shadow-md:0 9px 24px #0003;
+}
+.gf-page-head{padding-block:3px 7px}
+.gf-page-title{font-weight:700;letter-spacing:-.035em}
+.gf-card,.gf-stat{box-shadow:var(--gf-shadow-md)}
+.gf-stat{background:linear-gradient(145deg,#142c36,#0d1c25 76%);position:relative}
+.gf-stat::before{content:"";position:absolute;top:0;left:18px;width:30px;height:2px;border-radius:2px;background:var(--gf-accent)}
+.gf-stat:nth-child(2)::before{background:#8dbdf8}
+.gf-stat:nth-child(3)::before{background:#67dcb4}
+.gf-stat:nth-child(4)::before{background:#f0c487}
+.gf-table thead,.layui-table thead tr{background:#152c37}
+@media(max-width:600px){:root{--gf-page-padding:12px}.gf-page{padding-top:17px}.gf-page-title{font-size:23px}.gf-page-sub{font-size:12px}}

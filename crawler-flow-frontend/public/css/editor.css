@@ -292,3 +292,10 @@ html,body{width:100%;height:100%;overflow:hidden;
 @media(prefers-reduced-motion:reduce){
  .editor-container .gf-flow-edge>path:last-child,.gf-live-dot.gf-running{animation:none}
 }
+
+/* Match the native workbench without changing mxGraph geometry or interaction. */
+.toolbar-container{background:linear-gradient(100deg,#102630,#0d1c25);box-shadow:0 2px 12px #0002}
+.properties-container{background:#0d1c25}
+.properties-container .layui-tab-title{background:#10242e}
+.properties-container .layui-tab-content{border-top:1px solid #1a303a}
+.toolbar-container ul li.btn-save{box-shadow:0 0 14px #51e5dc16}

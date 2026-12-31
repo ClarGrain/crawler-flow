@@ -1,0 +1,9 @@
+import {useEffect,useState} from 'react';import {Button} from '@douyinfe/semi-ui';import {useNavigate,useSearchParams} from 'react-router-dom';import {Page,Panel,Status,Fields,Field,TextInput,useResource,useOperation,useCan,form,type Row} from '../../shared/workbench';
+export default function DataSourceEdit(){
+ const [params]=useSearchParams(),id=params.get('id')||'',nav=useNavigate(),r=useResource<Row>(id?'/datasource/get':undefined,{id}),op=useOperation(),can=useCan('source');
+ const [draft,setDraft]=useState({name:'',driverClassName:'com.mysql.cj.jdbc.Driver',jdbcUrl:'',username:'',password:''});
+ useEffect(()=>{if(r.data)setDraft({name:r.data.name??'',driverClassName:r.data.driverClassName??'',jdbcUrl:r.data.jdbcUrl??'',username:r.data.username??'',password:''});},[r.data]);
+ const valid=draft.name.trim()&&draft.driverClassName.trim()&&draft.jdbcUrl.trim()&&can;
+ function save(){if(!valid)return;void op.run('save',()=>form<string>('/datasource/save',{id,...draft}),'数据源已保存').then(d=>{if(d)nav('/app/datasource')})}
+ return <Page title={id?'编辑数据源':'新建数据源'} description="测试连接后保存。编辑时密码留空可保留原凭据。" actions={<Button onClick={()=>nav('/app/datasource')}>返回数据源列表</Button>}><Status {...r}/><Status error={op.error} message={op.message}/><Panel title="连接配置"><Fields>{([['name','数据源名称'],['driverClassName','驱动类名'],['jdbcUrl','JDBC 连接地址'],['username','用户名'],['password','密码']] as const).map(([key,label])=><Field label={label} key={key}><TextInput type={key==='password'?'password':'text'} value={draft[key]} onChange={v=>setDraft(d=>({...d,[key]:v}))}/></Field>)}</Fields><div className="cf-complete-actions"><Button onClick={()=>void op.run('test',()=>form('/datasource/test',{id,...draft}),'测试连接成功')} disabled={!valid||!!op.busy}>测试连接</Button><Button theme="solid" onClick={save} disabled={!valid||!!op.busy}>保存数据源</Button></div></Panel></Page>
+}

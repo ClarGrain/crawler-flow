@@ -2,6 +2,10 @@
 import os
 import json
 import re
+import socket
+import subprocess
+import time
+from urllib.request import urlopen
 import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -59,8 +63,8 @@ ENVELOPES = {
                                     "conflictCoverage":{"timezone":"Asia/Shanghai","from":"2026-12-30","until":"2027-01-06","requestedUntil":"2027-01-06","checkedEvents":21,"complete":True,"conflictCount":7,"resultsTruncated":False},
                                     "conflicts":[{"instant":"2026-12-30T01:00:00Z","participants":[{"id":"demo-flow","name":FLOW["name"],"localTime":"09:00","timezone":"Asia/Shanghai"},{"id":"market-sample","name":"商品价格摘要","localTime":"09:00","timezone":"Asia/Shanghai"}]}]},
     "/crawler/workspace/labels": [], "/crawler/workspace/favorites": [],
-    "/crawler/data-center/datasets": [], "/crawler/credentials": [],
-    "/platform/usage": {}, "/platform/workers": [], "/platform/push/devices": [],
+    "/crawler/data-center/datasets": [], "/crawler/credentials": {"items":[],"keyConfigured":True},
+    "/platform/usage": [], "/platform/workers": [], "/platform/push/devices": [],
     "/platform/market": [], "/selector-health/summary": {}, "/selector-health/flows": [],
     "/ai/config": {"configured": False}, "/crawler/workspace/monitor": {}, "/alerts/summary": {},
 }
@@ -71,7 +75,7 @@ ROUTES = {
     "data-center": "/crawler/data-center/datasets", "security": "/crawler/credentials", "alerts": "/alerts/summary",
     "platform": "/platform/usage", "ai": "/ai/config", "templates": "/templates",
     "functions": "/crawler/grammers", "market": "/platform/market", "monitor": "/crawler/workspace/monitor",
-    "selector-health": "/selector-health/summary",
+    "selector-health": "/selector-health/summary", "users":"/auth/users", "audit":"/auth/audit", "trash":"/crawler/workspace/trash", "mobile":"/crawler/list",
 }
 BROWSER = os.getenv("PLAYWRIGHT_EXECUTABLE_PATH")
 
@@ -147,7 +151,7 @@ class ReactSmoke(unittest.TestCase):
         expect(self.page.locator(".cf-shell")).to_be_visible()
         expect(self.page.locator(".cf-main")).to_be_visible()
         self.page.wait_for_function("document.querySelector('.cf-main') && document.querySelector('.cf-main').textContent.trim().length > 0")
-        expect(self.page.get_by_text("新版模块加载失败。", exact=False)).to_have_count(0)
+        expect(self.page.get_by_text("模块加载失败，请刷新重试。", exact=False)).to_have_count(0)
 
     def test_native_routes(self):
         for route, endpoint in ROUTES.items():
@@ -163,6 +167,7 @@ class ReactSmoke(unittest.TestCase):
                     self.page.wait_for_timeout(100)
                 self.assertIn(endpoint,self.requests[before:],f"{route} did not request its API")
                 self.assertEqual(self.errors[count:],[],f"{route}: uncaught JS errors")
+                expect(self.page.get_by_text("完整原版工作台", exact=True)).to_have_count(0)
                 shots=os.getenv("CRAWLER_SMOKE_DIR")
                 if shots and route in ["dashboard","workflow","tasks","scheduler","executions"]:
                     out=Path(shots)
@@ -173,8 +178,62 @@ class ReactSmoke(unittest.TestCase):
                     output=os.getenv("CRAWLER_SMOKE_SCREENSHOT")
                     if output:self.page.screenshot(path=output,full_page=True)
 
+    def test_unified_old_urls(self):
+        for old, new in [("legacy-index.html","dashboard"),("crawlerList.html","workflow"),("users.html","users"),("history.html","executions")]:
+            self.page.goto(BASE+"/"+old,wait_until="domcontentloaded")
+            self.page.wait_for_url("**/app/"+new)
+            expect(self.page.locator(".cf-shell")).to_be_visible()
+            expect(self.page.locator(".cf-main iframe")).to_have_count(0)
+            expect(self.page.get_by_text("完整原版工作台",exact=True)).to_have_count(0)
+
+    def test_dev_editor_redirect(self):
+        # Verify the development server itself, not just the Vite closeBundle output.
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        root = DIST.parent
+        base = f"http://127.0.0.1:{port}"
+        process = subprocess.Popen(["node", "node_modules/vite/bin/vite.js",
+                                    "--host", "127.0.0.1", "--port", str(port), "--strictPort"],
+                                   cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+        try:
+            deadline = time.monotonic() + 30
+            while True:
+                if process.poll() is not None or time.monotonic() > deadline:
+                    self.fail("Vite dev server failed to start")
+                try:
+                    with urlopen(base + "/", timeout=1) as response:
+                        if response.status == 200:
+                            break
+                except OSError:
+                    time.sleep(.2)
+            self.page.unroute("**/*")
+            def dev_route(route):
+                path = urlsplit(route.request.url).path
+                if urlsplit(route.request.url).hostname != "127.0.0.1":
+                    route.abort()
+                elif path.split("/")[1] in {"auth", "crawler", "dashboard", "rest", "platform", "ai", "alerts", "selector-health", "templates", "api", "actuator", "export", "execution", "task", "datasource", "function", "job", "proxy", "data-center"}:
+                    self.serve(route)
+                else:
+                    route.continue_()
+            self.page.route("**/*", dev_route)
+            self.page.goto(base + "/editor.html?id=demo-flow#preview", wait_until="domcontentloaded")
+            self.page.wait_for_url("**/app/editor?id=demo-flow#preview", timeout=60000)
+            expect(self.page.locator(".cf-shell")).to_be_visible(timeout=60000)
+            child = self.page.frame_locator('iframe[title="完整流程编辑器"]')
+            expect(child.locator(".gf-flow-node")).to_have_count(6, timeout=60000)
+            self.assertEqual(self.errors, [])
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
     def test_editor_legacy_and_return(self):
-        self.page.goto(BASE+"/app/editor?id=demo-flow",wait_until="domcontentloaded")
+        self.page.goto(BASE+"/editor.html?id=demo-flow#preview",wait_until="domcontentloaded")
+        self.page.wait_for_url("**/app/editor?id=demo-flow#preview")
         expect(self.page.locator(".cf-shell")).to_be_visible()
         frame=self.page.locator('iframe[title="完整流程编辑器"]')
         expect(frame).to_be_visible()
@@ -187,7 +246,7 @@ class ReactSmoke(unittest.TestCase):
         self.page.get_by_role("button",name="关闭检查").click()
         self.page.get_by_role("button",name="适应画布").click()
         self.assertTrue((DIST/"editor.html").exists())
-        expect(self.page.get_by_text("兼容画布",exact=True)).to_be_visible()
+        expect(self.page.get_by_text("流程画布",exact=True)).to_be_visible()
         self.assertEqual(self.errors,[])
         shots=os.getenv("CRAWLER_SMOKE_DIR")
         if shots:

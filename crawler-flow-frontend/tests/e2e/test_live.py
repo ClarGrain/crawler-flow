@@ -1,0 +1,263 @@
+"""Real browser + HTTP integration: no API fixtures or external crawling.
+
+Run via ./crawler-flow-frontend/tests/e2e/run.sh only. API calls share the actual
+browser context's session cookie and use the public Nginx origin, not the backend port.
+"""
+import json
+import os
+import re
+import time
+import unittest
+import uuid
+import xml.etree.ElementTree as ET
+from urllib.parse import urlsplit
+from playwright.sync_api import sync_playwright, expect
+
+BASE = os.environ.get("E2E_BASE", "")
+PASSWORD = os.environ.get("E2E_PASSWORD", "")
+TAG = os.environ.get("E2E_RUN_ID", "")
+DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
+MARK = "acceptance-" + uuid.uuid4().hex[:12]
+
+
+def graph(value):
+    """Exactly two safe node types: start and constant output. No network, scripts or files."""
+    model = ET.Element("mxGraphModel")
+    root = ET.SubElement(model, "root")
+    outer = ET.SubElement(root, "mxCell", id="0")
+    ET.SubElement(outer, "JsonProperty", {"as": "data"}).text = json.dumps(
+        {"flowName": MARK, "threadCount": "1"})
+    ET.SubElement(root, "mxCell", id="1", parent="0")
+    for idx, shape, props in [("2", "start", {}), ("3", "output",
+            {"output-name": ["marker"], "output-value": [value]})]:
+        cell = ET.SubElement(root, "mxCell", id=idx, style=shape, value=shape, parent="1", vertex="1")
+        ET.SubElement(cell, "mxGeometry", {"as": "geometry", "x": str(int(idx)*80),
+                                          "y": "80", "width": "24", "height": "24"})
+        ET.SubElement(cell, "JsonProperty", {"as": "data"}).text = json.dumps({"shape": shape, **props})
+    edge = ET.SubElement(root, "mxCell", id="4", parent="1", edge="1", source="2", target="3")
+    ET.SubElement(edge, "mxGeometry", {"as": "geometry", "relative": "1"})
+    return ET.tostring(model, encoding="unicode")
+
+
+class LiveAcceptance(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Defensive guard, independent of the orchestration script.
+        if not re.fullmatch(r"cfe2e-[0-9a-f]{12}", TAG) or not re.fullmatch(
+                r"http://127\.0\.0\.1:[0-9]+", BASE) or not PASSWORD or not DB_PASSWORD:
+            raise RuntimeError("Use the isolated E2E run.sh; refusing an arbitrary installation")
+        cls.pw = sync_playwright().start()
+        cls.browser = cls.pw.chromium.launch(executable_path=os.getenv("PLAYWRIGHT_EXECUTABLE_PATH"),
+                                             args=["--no-sandbox", "--disable-dev-shm-usage"])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+
+    def context(self):
+        ctx = self.browser.new_context(viewport={"width":1440, "height":900}, service_workers="block")
+        self.addCleanup(ctx.close)
+        origin = urlsplit(BASE).netloc
+        # No mocked responses. Block any unexpected external browser fetch.
+        ctx.route("**/*", lambda route: route.continue_()
+                  if urlsplit(route.request.url).netloc == origin else route.abort())
+        return ctx
+
+    def call(self, ctx, path, method="GET", status=200, params=None, body=None, form=None, unwrap=True):
+        args = {"method": method, "headers": {"Origin": BASE, "X-Crawler-CSRF": "1"},
+                "timeout": 15000}
+        if params is not None:
+            args["params"] = params
+        if body is not None:
+            args["data"] = body
+        if form is not None:
+            args["form"] = form
+        res = ctx.request.fetch(BASE + path, **args)
+        self.assertEqual(res.status, status, f"{method} {path}: {res.status} {res.text()[:500]}")
+        if status != 200:
+            return res
+        text = res.text()
+        if not text:
+            return None
+        try:
+            payload = json.loads(text)
+        except json.JSONDecodeError:
+            return text
+        if unwrap and isinstance(payload, dict) and "code" in payload:
+            self.assertEqual(payload["code"], 1, f"{path}: {payload}")
+            return payload.get("data")
+        return payload
+
+    def login_ui(self, ctx, username, password):
+        page = ctx.new_page()
+        page.goto(BASE + "/")
+        page.wait_for_url("**/login.html")
+        page.locator("#username").fill(username)
+        page.locator("#password").fill(password)
+        with page.expect_response(lambda r: r.url.endswith("/auth/login")) as login:
+            page.locator("#btn").click()
+        self.assertEqual(login.value.status, 200)
+        expect(page.locator(".cf-shell")).to_be_visible(timeout=20000)
+        self.assertEqual(self.call(ctx, "/auth/me")["username"], username)
+        return page
+
+    def visit(self, page, route, api_path, query=""):
+        with page.expect_response(lambda r: urlsplit(r.url).path == api_path and r.status == 200,
+                                  timeout=20000):
+            page.goto(BASE + "/app/" + route + query, wait_until="domcontentloaded")
+        expect(page.locator(".cf-shell")).to_be_visible()
+        expect(page.locator(".cf-main")).to_be_visible()
+        expect(page.get_by_text("模块加载失败，请刷新重试。", exact=False)).to_have_count(0)
+        expect(page.get_by_text("完整原版工作台", exact=True)).to_have_count(0)
+        if route != "editor":
+            expect(page.locator(".cf-main iframe")).to_have_count(0)
+        print(f"[PASS] browser route {route} received {api_path}")
+
+    def test_workflow_lifecycle(self):
+        admin = self.context()
+        self.call(admin, "/crawler/list", status=401)
+        self.call(admin, "/auth/login", method="POST", status=400,
+                  body={"username":"admin","password":"not-the-password"})
+        page = self.login_ui(admin, "admin", PASSWORD)
+        self.assertEqual(self.call(admin, "/auth/me")["role"], "admin")
+        viewer = self.context()
+        self.call(admin, "/auth/users", method="POST",
+                  body={"username":MARK, "password":PASSWORD, "role":"viewer"})
+        viewer_page = self.login_ui(viewer, MARK, PASSWORD)
+        self.assertEqual(self.call(viewer, "/auth/me")["role"], "viewer")
+        self.call(viewer, "/auth/users", status=403)
+        expect(viewer_page.locator("nav").get_by_text("用户管理", exact=True)).to_have_count(0)
+        page.goto(BASE+"/legacy-index.html")
+        page.wait_for_url("**/app/dashboard")
+        print("[PASS] browser login, unified route redirect and role restrictions")
+        created = self.call(admin, "/crawler/editor/save", method="POST",
+                            body={"name":MARK,"xml":graph("before"),"revision":""})
+        flow = created["id"]
+        self.assertFalse(created["conflict"])
+        self.call(viewer, "/crawler/run", method="POST", params={"id":flow}, status=403)
+        original = self.call(admin, "/crawler/editor/revision", params={"id":flow})
+        edited = self.call(admin, "/crawler/editor/save", method="POST",
+                           body={"id":flow,"name":MARK,"xml":graph(MARK),"revision":original["revision"]})
+        self.assertFalse(edited["conflict"])
+        stale = self.call(admin, "/crawler/editor/save", method="POST",
+                          body={"id":flow,"name":MARK,"xml":graph("stale"),"revision":original["revision"]})
+        self.assertTrue(stale["conflict"])
+        self.assertIn(MARK, self.call(admin, "/crawler/xml", params={"id":flow}))
+        self.visit(page, "workflow", "/crawler/list")
+        expect(page.locator(".cf-main").get_by_text(MARK, exact=True).first).to_be_visible(timeout=20000)
+        versions = self.call(admin, "/crawler/versions", params={"id":flow})
+        self.assertGreaterEqual(len(versions), 2)
+        self.call(admin, "/crawler/version/diff", params={"id":flow,"from":versions[-1]["versionNo"]})
+        self.call(admin, "/crawler/version/rollback", method="POST",
+                  params={"id":flow,"version":versions[-1]["versionNo"]})
+        self.assertIn("before", self.call(admin, "/crawler/xml", params={"id":flow}))
+        self.call(admin, "/crawler/version/rollback", method="POST",
+                  params={"id":flow,"version":versions[0]["versionNo"]})
+        self.assertIn(MARK, self.call(admin, "/crawler/xml", params={"id":flow}))
+        self.visit(page, "versions", "/crawler/versions", "?id="+flow)
+        expect(page.get_by_role("button", name="与当前对比").first).to_be_visible()
+        with page.expect_response(lambda r: "/crawler/version/diff" in r.url and r.status==200):
+            page.get_by_role("button", name="与当前对比").first.click()
+        self.visit(page, "editor", "/crawler/xml", "?id="+flow)
+        expect(page.frame_locator('iframe[title="完整流程编辑器"]').locator(".gf-flow-node")).to_have_count(2)
+        self.visit(page, "editCron", "/crawler/workspace/schedule-policy", "?id="+flow+"&cron=0%200%209%20*%20*%20%3F")
+        print("[PASS] flow creation/edit, revision conflict, version diff/rollback and real UI list")
+        templates = self.call(admin, "/templates")
+        self.assertTrue(templates)
+        file = templates[0]["file"]
+        self.call(admin, "/templates/preview", params={"file":file})
+        imported = self.call(admin, "/templates/import", method="POST", params={"file":file})["id"]
+        self.assertEqual(str(self.call(admin, "/crawler/get", params={"id":imported})["enabled"]), "0")
+        # Never schedule/run a catalog or seeded flow.
+        self.call(admin, "/crawler/remove", method="POST", params={"id":imported})
+        self.visit(page, "templates", "/templates")
+        print("[PASS] template preview/import stopped; archived without executing")
+        self.call(admin, "/crawler/cron", method="POST", params={"id":flow,"cron":"0 0 3 * * ?"})
+        self.call(admin, "/crawler/workspace/schedule-policy", method="POST", params={"id":flow},
+                  body={"timezone":"Asia/Shanghai","weekdays":"1,2,3,4,5,6,7","misfirePolicy":"skip"})
+        policy = self.call(admin, "/crawler/workspace/schedule-policy", params={"id":flow})
+        self.assertEqual(policy["timezone"], "Asia/Shanghai")
+        self.assertTrue(policy["nextTimes"])
+        # Scheduler execution stays disabled globally; only the harmless generated flow's
+        # enable/disable state is verified, never an imported or seeded flow.
+        self.call(admin, "/crawler/start", method="POST", params={"id":flow})
+        self.assertEqual(str(self.call(admin, "/crawler/get", params={"id":flow})["enabled"]), "1")
+        self.call(admin, "/crawler/stop", method="POST", params={"id":flow})
+        self.assertEqual(str(self.call(admin, "/crawler/get", params={"id":flow})["enabled"]), "0")
+        self.visit(page, "scheduler", "/crawler/workspace/calendar")
+        # Execute through the real user's React list, not directly via an API.
+        self.visit(page, "workflow", "/crawler/list")
+        page.get_by_role("row").filter(has_text=MARK).get_by_role("button", name="运行", exact=True).click()
+        with page.expect_response(lambda r: urlsplit(r.url).path == "/crawler/run" and
+                                  r.request.method == "POST") as run:
+            page.get_by_role("button", name="确认", exact=True).click()
+        self.assertEqual(run.value.status, 200)
+        task_body = run.value.json()
+        self.assertEqual(task_body["code"], 1, task_body)
+        task = task_body["data"]
+        execution = task["executionId"]
+        self.assertIn(task["state"], ("QUEUED","RUNNING","SUCCESS"))
+        deadline = time.monotonic()+60
+        while True:
+            record = self.call(admin, "/crawler/executions/"+execution)
+            if record["status"] not in ("QUEUED","RUNNING","PAUSED"):
+                break
+            self.assertLess(time.monotonic(), deadline, "execution timed out")
+            time.sleep(.5)
+        self.assertEqual(record["status"], "SUCCESS", record)
+        self.assertGreaterEqual(record["outputCount"], 1)
+        history = self.call(admin, "/crawler/executions", params={"flowId":flow,"page":1,"limit":20})
+        self.assertIn(execution,[r["id"] for r in history["content"]])
+        rows = self.call(admin, "/crawler/data-center/rows", params={"flowId":flow,"executionId":execution})
+        self.assertIn({"marker":MARK}, rows["rows"])
+        self.assertIn(MARK, self.call(admin, "/crawler/executions/"+execution+"/outputs.csv"))
+        self.visit(page, "tasks", "/crawler/executions/tasks")
+        self.visit(page, "executions", "/crawler/executions")
+        self.visit(page, "executions", "/crawler/executions/"+execution, "?executionId="+execution)
+        expect(page.get_by_text(MARK,exact=False).first).to_be_visible()
+        self.visit(page, "data-center", "/crawler/data-center/datasets", "?flowId="+flow)
+        expect(page.get_by_text(MARK,exact=True).first).to_be_visible()
+        print("[PASS] schedule preview, queue submission, real execution/output/history/data center and CSV")
+        source = self.call(admin, "/datasource/save", method="POST", form={
+            "name":MARK,"driverClassName":"com.mysql.cj.jdbc.Driver","jdbcUrl":
+            "jdbc:mysql://mysql:3306/crawlerflow?allowPublicKeyRetrieval=true&useSSL=false",
+            "username":"root","password":DB_PASSWORD})
+        self.call(admin, "/datasource/test-saved", method="POST", params={"id":source})
+        stored = self.call(admin, "/datasource/get", params={"id":source})
+        self.assertEqual(stored["name"], MARK)
+        self.assertFalse(stored.get("password"))
+        self.visit(page, "datasource", "/datasource/all")
+        self.visit(page, "datasource-edit", "/datasource/get", "?id="+source)
+        self.visit(page, "datasource-schema", "/datasource/usage", "?id="+source)
+        self.call(admin, "/datasource/remove", method="POST", params={"id":source})
+        rule = self.call(admin, "/alerts/rules/save", method="POST", form={
+            "name":MARK,"flowId":flow,"type":"CONSECUTIVE_FAILURES","threshold":"1",
+            "windowMinutes":"5","minSamples":"1","cooldownMinutes":"5","enabled":"0"})
+        self.assertIn(rule["id"],[r["id"] for r in self.call(admin,"/alerts/rules")])
+        self.visit(page, "alerts", "/alerts/summary")
+        self.call(admin, "/alerts/rules/remove", method="POST", params={"id":rule["id"]})
+        print("[PASS] real MySQL datasource connectivity/masking and disabled alert rule lifecycle")
+        self.call(admin, "/crawler/remove", method="POST", params={"id":flow})
+        self.assertIn(flow,[r["id"] for r in self.call(admin,"/crawler/workspace/trash")])
+        self.visit(page, "trash", "/crawler/workspace/trash")
+        self.call(admin, "/crawler/workspace/restore", method="POST", params={"id":flow})
+        self.assertEqual(self.call(admin, "/crawler/get", params={"id":flow})["name"], MARK)
+        self.call(admin, "/crawler/remove", method="POST", params={"id":flow})
+        for route, api_path in [
+            ("dashboard","/dashboard/stats"),("mobile","/crawler/list"),("monitor","/crawler/workspace/monitor"),
+            ("users","/auth/users"),("audit","/auth/audit"),("security","/crawler/credentials"),
+            ("ai","/ai/config"),("functions","/crawler/grammers"),("market","/platform/market"),
+            ("platform","/platform/usage"),("selector-health","/selector-health/summary"),
+        ]:
+            self.visit(page,route,api_path)
+        self.call(admin, "/auth/users/password", method="POST",
+                  body={"username":MARK,"password":PASSWORD+"-reset"})
+        self.call(viewer, "/auth/me", status=401)
+        self.call(admin, "/auth/logout", method="POST")
+        self.call(admin, "/auth/me", status=401)
+        print("[PASS] archive/restore, session revocation and logout")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

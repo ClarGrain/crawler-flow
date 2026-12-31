@@ -9,21 +9,28 @@
   <script defer src="js/orbit.js?v=5"></script>
   <style>
     body{min-height:100vh;min-height:100dvh;display:grid;align-items:center;justify-items:center;
-      background:radial-gradient(ellipse at 33% 48%,rgba(17,147,170,.09),transparent 56%),var(--gf-bg)}
+      background:radial-gradient(ellipse at 25% 42%,rgba(25,179,186,.14),transparent 54%),linear-gradient(145deg,#061019,#0c1b24 72%,#071219)}
     main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(335px,1fr);align-items:center;
-      width:min(1240px,92vw);padding:52px 0;gap:4vw}
-    .gf-login-scene{position:relative}
+      width:min(1200px,92vw);padding:52px 0;gap:5vw}
+    .gf-login-scene{position:relative;min-width:0}
+    .gf-login-intro{padding:0 5%;margin-bottom:6px}
+    .gf-login-kicker{color:var(--gf-accent);font:600 11px/1.5 var(--gf-mono);letter-spacing:.13em;display:flex;align-items:center;gap:9px}
+    .gf-login-kicker::before{content:"";width:7px;height:7px;background:var(--gf-accent);border-radius:50%;box-shadow:0 0 10px #51e5dc88}
+    .gf-login-display{font-weight:680;letter-spacing:-.045em;line-height:1.25;font-size:clamp(25px,3.3vw,46px);margin:14px 0 10px;max-width:620px}
+    .gf-login-copy{color:var(--gf-muted);font-size:13px;line-height:1.7;margin:0}
+    .gf-login-final{display:flex;align-items:center;gap:7px;color:var(--gf-muted);margin:25px 0 0;font-size:11px}
+    .gf-login-final::before{content:"";width:9px;height:1px;background:var(--gf-accent)}
     .gf-login-scene canvas{width:100%;height:auto;display:block;aspect-ratio:820/440}
     [data-orbit-toggle]{position:absolute;bottom:0;left:5%;font-size:12px;border:1px solid var(--gf-border);padding:6px 10px;border-radius:6px;background:var(--gf-bg);color:var(--gf-muted)}
     [data-orbit-toggle]:hover{color:var(--gf-accent)}
-    .gf-login{padding:clamp(26px,3vw,44px);background:var(--gf-card);border:1px solid var(--gf-border);border-radius:16px;box-shadow:var(--gf-shadow-lg)}
+    .gf-login{padding:clamp(26px,3vw,44px);background:linear-gradient(150deg,#142a35,#0d1c25 75%);border:1px solid #304b57;border-radius:20px;box-shadow:0 24px 90px #0007}
     .gf-login-logo{display:flex;gap:10px;align-items:center;font:700 24px/1.1 var(--gf-display);letter-spacing:-.045em}
     .gf-login-logo img{width:38px;height:40px}
     .gf-login-logo b{color:var(--gf-accent)}
-    h1{font:600 20px var(--gf-font);margin:28px 0 22px}
+    h1{font:650 24px var(--gf-font);letter-spacing:-.025em;margin:32px 0 24px}
     label{display:block;margin:17px 0 8px;color:var(--gf-ink-2);font-size:13px;font-weight:520}
     input,#btn{width:100%;height:44px;box-sizing:border-box;border-radius:8px;font-size:14px}
-    input{border:1px solid var(--gf-outline);padding:0 14px;outline:0}
+    input{background:#091922;border:1px solid var(--gf-outline);padding:0 14px;outline:0}
     input::placeholder{color:var(--gf-faint)}
     input:focus{border-color:var(--gf-accent);box-shadow:0 0 0 3px var(--gf-accent-ring)}
     #btn{border:0;margin-top:24px;background:var(--gf-accent);color:var(--gf-on-accent);font-weight:650;box-shadow:var(--gf-shadow-accent)}
@@ -32,7 +39,7 @@
     .gf-login-hint{margin:17px 0 0;color:var(--gf-muted);font-size:12px;line-height:1.75}
     @media(max-width:760px){
       main{width:min(390px,91vw);display:flex;flex-direction:column;padding:20px 0 32px;gap:15px}
-      .gf-login-scene{width:100%}
+      .gf-login-scene{width:100%}.gf-login-intro{padding:0}.gf-login-display{font-size:25px}.gf-login-copy{font-size:12px}
       .gf-login{width:100%;box-sizing:border-box}
       [data-orbit-toggle]{font-size:11px;left:0;bottom:0}
     }
@@ -42,6 +49,7 @@
 <body>
 <main>
   <div class="gf-login-scene">
+    <div class="gf-login-intro"><p class="gf-login-kicker">CRAWLERFLOW / DATA AUTOMATION</p><div class="gf-login-display">让数据采集、编排与运行，<br>始终清晰可控。</div><p class="gf-login-copy">从网页与接口采集，到调度、数据质量与运营监控的统一工作台。</p></div>
     <canvas data-orbit aria-hidden="true"></canvas>
     <button type="button" data-orbit-toggle>暂停动效</button>
   </div>
@@ -53,6 +61,7 @@
     <div id="err" role="alert"></div>
     <button id="btn" type="button">登录</button>
     <p class="gf-login-hint">首次登录请使用部署时设置的管理员账号和密码。已修改密码的用户请使用新密码。</p>
+    <p class="gf-login-final">采集工作台 · 账号权限控制</p>
   </div>
 </main>
 <script>

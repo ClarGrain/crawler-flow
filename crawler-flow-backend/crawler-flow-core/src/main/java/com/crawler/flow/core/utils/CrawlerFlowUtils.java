@@ -37,7 +37,8 @@ public class CrawlerFlowUtils {
 		for (Element element : cells) {
 			Map<String, Object> jsonProperty = getCrawlerFlowJsonProperty(element);
 			CrawlerNode node = new CrawlerNode();
-			node.setJsonProperty(jsonProperty);
+			// A plain mxGraph edge has no JsonProperty; keep its default empty properties.
+			if (jsonProperty != null) node.setJsonProperty(jsonProperty);
 			String nodeId = element.attr("id");
 			node.setNodeName(element.attr("value"));
 			node.setNodeId(nodeId);
