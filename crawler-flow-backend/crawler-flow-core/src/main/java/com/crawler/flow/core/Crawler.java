@@ -319,7 +319,7 @@ public class Crawler {
 				: executionRecordService.start(null, flowName, ExecutionRecord.TRIGGER_TEST);
         // 临时试跑没有持久化的流程归属，不能保存可跨租户查询的响应。
 		try {
-			// 开始不允许设置任何东西
+			// 编辑器试跑不接受调用方参数；executeRoot 注入真实运行模式。
 			executeRoot(root, context, new HashMap<>());
 		} catch (Exception e) {
 			finishRecord(recordId, context, e, null, flowName, null);
@@ -524,7 +524,9 @@ public class Crawler {
 			listeners.forEach(listener -> listener.beforeStart(context));
 		}
 		try {
-			executeNode(pool, null, root, context, variables);
+			// __trial 仅供表达式选择采样路径；模式本身始终由可信上下文决定。
+			// Maps.add 复制参数，避免改写（可能不可变的）调用方 Map。
+			executeNode(pool, null, root, context, Maps.add(variables, "__trial", context.isTrial()));
 			pool.shutdown();
         } catch (RuntimeException | Error failure) {
             pool.shutdownNow();
@@ -1146,6 +1148,8 @@ public class Crawler {
 		List<String> expectedLoopRoots = new ArrayList<>();
 		Map<String, Object> variables = VariableCodec.restoreVariables(checkpoint.getVariablesJson(),
 				checkpoint.getSnapshotHtml(), checkpoint.getStatusCode());
+		// from_failure 与 retry_failed_queue 不经过 executeRoot，恢复快照不能伪造模式。
+		variables.put("__trial", context.isTrial());
 		java.util.concurrent.atomic.AtomicBoolean leaseLost = new java.util.concurrent.atomic.AtomicBoolean(false);
 		Thread heartbeat = startLeaseHeartbeat(checkpoint.getId(), leaseOwner, leaseToken, context, leaseLost);
 		Exception thrown = null;

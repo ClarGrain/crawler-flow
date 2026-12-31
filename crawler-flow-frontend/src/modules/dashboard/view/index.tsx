@@ -18,13 +18,13 @@ type Expiry={expiredCount?:number;expiringCount?:number;warnDays?:number;items?:
 const storageLabels:Record<string,string>={FAILED:'保存失败',QUARANTINED:'未通过验收',TRUNCATED:'部分保存',UNAVAILABLE:'无明细'};
 function Stat({label,value}:{label:string;value:string}){return <div><dt>{label}</dt><dd>{value}</dd></div>}
 const columns=[
- {title:'流程名称',dataIndex:'flowName',render:(v:string)=><strong>{v||'未命名流程'}</strong>},
- {title:'状态',dataIndex:'status',render:(s:string)=><span className={'cf-run-state state-'+String(s||'').toLowerCase()}>{statusLabels[s]||s||'未知'}</span>},
- {title:'开始时间',dataIndex:'startTime',render:(v?:string)=><span className="cf-dash-stamp" title={v}>{v?.slice(5)||'—'}</span>},
- {title:'耗时',dataIndex:'durationMs',render:(v:number)=>duration(v)},
- {title:'触发方式',dataIndex:'triggerType',render:(v:string)=>triggerLabels[v]||v||'—'},
- {title:'输出行数',dataIndex:'outputCount',render:(v:number,r:Run)=><div className="cf-dash-rows">{num(v)}{r.savedCount!=null&&<small>已保存 {num(r.savedCount)} 行</small>}{r.storageStatus&&storageLabels[r.storageStatus]&&<small className="cf-storage-warning">{storageLabels[r.storageStatus]}</small>}</div>},
- {title:'操作',render:(_:unknown,r:Run)=>r.id&&<Link className="cf-native-link" to={'/app/executions?executionId='+encodeURIComponent(r.id)}>查看结果 ›</Link>},
+ {title:'流程名称',dataIndex:'flowName',width:178,render:(v:string)=><strong className="cf-record-name" title={v||'未命名流程'}>{v||'未命名流程'}</strong>},
+ {title:'状态',dataIndex:'status',width:80,render:(s:string)=><span className={'cf-run-state state-'+String(s||'').toLowerCase()}>{statusLabels[s]||s||'未知'}</span>},
+ {title:'开始时间',dataIndex:'startTime',width:126,render:(v?:string)=><span className="cf-dash-stamp" title={v}>{v?.slice(5)||'—'}</span>},
+ {title:'耗时',dataIndex:'durationMs',width:82,render:(v:number)=>duration(v)},
+ {title:'触发方式',dataIndex:'triggerType',width:86,render:(v:string)=>triggerLabels[v]||v||'—'},
+ {title:'输出行数',dataIndex:'outputCount',width:148,render:(v:number,r:Run)=><div className="cf-dash-rows">{num(v)}{r.savedCount!=null&&<small>已保存 {num(r.savedCount)} 行</small>}{r.storageStatus&&storageLabels[r.storageStatus]&&<small className="cf-storage-warning">{storageLabels[r.storageStatus]}</small>}</div>},
+ {title:'操作',key:'action',width:104,render:(_:unknown,r:Run)=>r.id&&<Link className="cf-native-link" to={'/app/executions?executionId='+encodeURIComponent(r.id)}>查看结果 ›</Link>},
 ];
 function Trend({days}:{days:Day[]}){
  const max=Math.max(1,...days.map(d=>d.total));
@@ -88,7 +88,7 @@ export default function DashboardView(){
    </section>
   </aside>
   <section className="cf-dash-card cf-dash-recent"><div className="cf-dash-card-head"><h2>最近执行</h2><Link to="/app/executions">全部记录 →</Link></div>
-   <div className="cf-native-table"><Table columns={columns} rowKey="id" dataSource={data?.recentExecutions??[]} pagination={false} empty={<div className="cf-native-empty">暂无运行记录。运行流程后，可在这里查看采集结果。</div>}/></div>
+   <div className="cf-native-table cf-fixed-record-table cf-dashboard-runs"><Table columns={columns} rowKey="id" dataSource={data?.recentExecutions??[]} pagination={false} empty={<div className="cf-native-empty">暂无运行记录。运行流程后，可在这里查看采集结果。</div>}/></div>
   </section>
  </div>
  <Insights/>

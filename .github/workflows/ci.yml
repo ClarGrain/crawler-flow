@@ -62,6 +62,8 @@ jobs:
         run: python tests/test_visual_parity.py
       - name: Detailed execution inspector regression
         run: python tests/test_execution_detail_parity.py
+      - name: Execution listing long-text and responsive regression
+        run: python tests/test_execution_list_layout.py
       - name: Global responsive layout audit
         run: python tests/test_layout_audit.py
       - name: Business field and action parity regression

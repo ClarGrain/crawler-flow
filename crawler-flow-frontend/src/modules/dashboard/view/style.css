@@ -83,3 +83,6 @@
 @media(max-width:560px){.cf-dashboard{gap:13px}.cf-dash-readout h1{margin-top:9px}.cf-dash-volume strong{font-size:45px}.cf-dash-today{margin:7px 0 17px}.cf-dash-telemetry{justify-content:space-between;gap:7px}.cf-dash-telemetry>div+div{padding-left:10px}.cf-dash-actions{margin-top:16px}.cf-orbit-map>a{font-size:10px;padding:3px 4px;gap:4px}.cf-orbit-caption{font-size:10px;gap:6px}.cf-orbit-toggle{font-size:10px;padding:3px 6px}.cf-dash-sidecards{grid-template-columns:1fr}.cf-dash-chart{height:170px}.cf-dash-live{padding:9px 11px}.cf-dash-recent .cf-native-empty{padding:46px 12px}}
 /* Match the original star-map footprint: the caption rests in the empty lower canvas margin. */
 @media(min-width:801px){.cf-orbit-caption{position:absolute;left:0;right:0;bottom:0}}
+
+/* Recent execution cards also keep long names at two lines instead of squeezing them on small screens. */
+.cf-dashboard-runs{--cf-record-table-width:804px}

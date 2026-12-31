@@ -4,7 +4,7 @@ import {api} from '../../../services/api';
 import {read,post,canRun,errorMessage,statusColor,statusLabels,triggerLabels,duration,num,rate,storageSummary} from '../../../services/operational';
 import '../../operational.css';
 import ExecutionDetail from './ExecutionDetail';
-import {useCan} from '../../shared/workbench';
+import {Cell,useCan} from '../../shared/workbench';
 import {useNavigate,useLocation} from 'react-router-dom';
 type Run={id:string;flowId?:string;flowName:string;status:string;startTime?:string;durationMs?:number;triggerType?:string;outputCount?:number;storageStatus?:string;savedCount?:number;hasCheckpoint?:boolean;failureCategory?:string;errorMessage?:string};
 type Page={content:Run[];totalElements:number;code?:number;message?:string};
@@ -27,6 +27,11 @@ function invalidFilters(f:Filters){
  return '';
 }
 const PAGE_SIZE=20;
+function trialLimit(run:Run){
+ const match=run.triggerType==='TEST'&&run.errorMessage?.match(/已达单次运行请求总量上限\s*(\d+)，安全试跑停止抓取（试跑硬上限不可调高）/);
+ return match?Number(match[1]):null;
+}
+function failureLabel(run:Run){return run.failureCategory?(categories[run.failureCategory]||run.failureCategory):'未分类'}
 export default function ExecutionsView(){
  const nav=useNavigate(),location=useLocation(),query=new URLSearchParams(location.search);
  const detailId=query.get('executionId')||(/^#execution=([a-f0-9]{32})$/i.exec(location.hash)?.[1]??'');
@@ -36,10 +41,11 @@ export default function ExecutionsView(){
  const canTrace=useCan('trace');
  function openDetail(id:string,tab=''){changeQuery(q=>{q.set('executionId',id);if(tab)q.set('detailTab',tab);else q.delete('detailTab')})}
  function closeDetail(){changeQuery(q=>{q.delete('executionId');q.delete('detailTab')},true)}
- function resultLink(id:string){const q=new URLSearchParams(location.search);q.set('executionId',id);return <a href={'/app/executions?'+q.toString()} className="cf-native-link">{id}</a>}
+ function resultLink(id:string){const q=new URLSearchParams(location.search);q.set('executionId',id);return <a href={'/app/executions?'+q.toString()} className="cf-native-link" title={id}>{id}</a>}
  function setPage(p:number){changeQuery(q=>{if(p>1)q.set('page',String(p));else q.delete('page')},true)}
  const [form,setForm]=useState<Filters>(applied);const [data,setData]=useState<Page>();const [stats,setStats]=useState<Stats>();
  const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [statsError,setStatsError]=useState('');const [allowed,setAllowed]=useState(false);const [selected,setSelected]=useState<string[]>([]);
+ const [failureDetail,setFailureDetail]=useState<Run>();const [copyStatus,setCopyStatus]=useState('');
  const [batch,setBatch]=useState(false);const [checking,setChecking]=useState(false);const [checks,setChecks]=useState<Preflight[]>([]);const [report,setReport]=useState<Report[]>([]);const [batchError,setBatchError]=useState('');const [running,setRunning]=useState(false);const [confirmRun,setConfirmRun]=useState(false);
  const req=useRef<AbortController>();const mounted=useRef(false),loadedScope=useRef('');
  const load=useCallback(async(f:Filters,p:number)=>{
@@ -77,10 +83,20 @@ export default function ExecutionsView(){
   finally{if(mounted.current)setRunning(false)}
  }
  function saveReport(){const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='crawler-resume-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
- const cols=[{title:'流程',dataIndex:'flowName',render:(v:string,r:Run)=><strong>{v||r.flowId}</strong>},{title:'输出结果',dataIndex:'outputCount',render:(v:number,r:Run)=><div><Button className="cf-execution-result-link" size="small" theme="borderless" onClick={()=>openDetail(r.id,'outputs')}>查看结果 <span>{num(v)} 行</span></Button><div className="cf-native-muted">{storageSummary(r.storageStatus,r.savedCount)}</div></div>},
- {title:'状态',dataIndex:'status',render:(s:string)=><Tag color={statusColor(s)}>{statusLabels[s]||s}</Tag>},{title:'触发方式',dataIndex:'triggerType',render:(v:string)=>triggerLabels[v]||v||'—'},{title:'开始时间',dataIndex:'startTime'},{title:'耗时',dataIndex:'durationMs',render:(v:number)=>duration(v)},
- {title:'失败归因',render:(_:unknown,r:Run)=><span style={{color:'var(--semi-color-danger)'}}>{r.failureCategory?'【'+(categories[r.failureCategory]||r.failureCategory)+'】':''}{r.errorMessage||''}</span>},
- {title:'操作',render:(_:unknown,r:Run)=><div className="cf-native-actions"><Button size="small" onClick={()=>openDetail(r.id,'overview')}>详情</Button>{canTrace&&<Button size="small" theme="borderless" onClick={()=>openDetail(r.id,'requests')}>请求日志</Button>}{allowed&&r.hasCheckpoint&&<Button size="small" onClick={()=>preflight([r.id])}>续跑预检</Button>}<Button size="small" theme="borderless" onClick={()=>openDetail(r.id,'progress')}>节点与明细</Button></div>}];
+ const cols=[
+ {title:'流程',dataIndex:'flowName',width:224,render:(v:string,r:Run)=><strong className="cf-record-name" title={v||r.flowId||'未命名流程'}>{v||r.flowId||'未命名流程'}</strong>},
+ {title:'输出结果',dataIndex:'outputCount',width:176,render:(v:number,r:Run)=><div className="cf-execution-output-cell"><Button className="cf-execution-result-link" size="small" theme="borderless" onClick={()=>openDetail(r.id,'outputs')}>查看结果 <span>{num(v)} 行</span></Button><div className="cf-native-muted">{storageSummary(r.storageStatus,r.savedCount)}</div></div>},
+ {title:'状态',dataIndex:'status',width:88,render:(s:string)=><Tag color={statusColor(s)}>{statusLabels[s]||s}</Tag>},
+ {title:'触发方式',dataIndex:'triggerType',width:110,render:(v:string)=>triggerLabels[v]||v||'—'},
+ {title:'开始时间',dataIndex:'startTime',width:180,render:(v:string)=><time className="cf-inline-value" title={v}>{v||'—'}</time>},
+ {title:'耗时',dataIndex:'durationMs',width:104,render:(v:number)=><span className="cf-inline-value">{duration(v)}</span>},
+ {title:'失败归因',key:'failure',width:232,render:(_:unknown,r:Run)=>{
+  if(!r.failureCategory&&!r.errorMessage)return <span className="cf-native-muted">—</span>;
+  const limit=trialLimit(r);
+  return <div className="cf-execution-failure"><span className="cf-record-error" title={r.errorMessage||failureLabel(r)}>{limit!=null?'安全试跑 · 请求达到 '+limit+' 次上限':r.failureCategory?'【'+failureLabel(r)+'】'+(r.errorMessage||''):r.errorMessage}</span>{r.errorMessage&&<Button size="small" theme="borderless" onClick={()=>{setCopyStatus('');setFailureDetail(r)}}>查看失败详情</Button>}</div>
+ }},
+ {title:'操作',key:'actions',width:188,render:(_:unknown,r:Run)=><div className="cf-native-actions"><Button size="small" onClick={()=>openDetail(r.id,'overview')}>详情</Button>{canTrace&&<Button size="small" theme="borderless" onClick={()=>openDetail(r.id,'requests')}>请求日志</Button>}{allowed&&r.hasCheckpoint&&<Button size="small" onClick={()=>preflight([r.id])}>续跑预检</Button>}<Button size="small" theme="borderless" onClick={()=>openDetail(r.id,'progress')}>节点与明细</Button></div>}
+ ];
  return <div className="cf-native-page"><div className="cf-native-head"><div><h1 className="cf-native-title">运行记录</h1><p className="cf-native-sub">历史执行、失败归因、筛选与安全批量续跑{flowId&&<> · 已按流程筛选 <Button size="small" theme="borderless" onClick={()=>changeQuery(q=>{q.delete('flowId');q.delete('page')},true)}>清除流程范围</Button></>}</p></div><div className="cf-native-actions"><Button loading={busy} onClick={()=>{void load(applied,page);void loadStats()}}>刷新</Button></div></div>
  {statsError&&<Banner type="warning" description={'统计读取失败：'+statsError} closeIcon={null}/>}
  <div className="cf-native-metrics">{[[flowId?'当前流程 · 近 7 日执行':'近 7 日执行',num(stats?.total)],['成功率',rate(stats?.successRate)],['失败次数',num(stats?.failed)],['平均耗时',duration(stats?.avgDurationMs)]].map(([k,v])=><Card key={k}><div className="cf-native-metric-label">{k}</div><strong className="cf-native-number">{v}</strong></Card>)}</div>
@@ -95,11 +111,15 @@ export default function ExecutionsView(){
  {error&&<Banner type="warning" description={error} closeIcon={null}/>}
  <Card title="执行列表" headerExtraContent={<span className="cf-native-muted">已选 {selected.length} 条（跨页保留，最多 500 条）</span>}>
  <div className="cf-native-actions" style={{marginBottom:12}}><Button size="small" onClick={()=>setSelected(s=>Array.from(new Set([...s,...(data?.content??[]).map(r=>r.id)])).slice(0,500))}>选中当前页</Button><Button size="small" onClick={()=>setSelected([])}>清空选择</Button>{allowed&&<Button size="small" theme="solid" disabled={!selected.length} onClick={()=>preflight(selected)}>续跑已选记录</Button>}<Button size="small" disabled={busy} onClick={async()=>{try{const all:string[]=[];for(let p=1;p<=3;p++){const {data:r}=await api.get<Page>('/crawler/executions',{params:{...Object.fromEntries(Object.entries(applied).filter(([,v])=>v!=='')),page:p,limit:200,flowId:flowId||undefined}});if(r.totalElements>500)throw Error('最多选择 500 条，请缩小筛选范围');all.push(...r.content.map(x=>x.id));if(all.length>=r.totalElements)break;}setSelected(all)}catch(e){setError(errorMessage(e))}}}>跨页选择当前筛选</Button></div>
- <Spin spinning={busy}><div className="cf-native-table"><Table rowKey="id" columns={cols} dataSource={data?.content??[]} pagination={false} rowSelection={{selectedRowKeys:selected,onChange:keys=>setSelected(prev=>{const visible=new Set((data?.content??[]).map(r=>r.id));return Array.from(new Set([...prev.filter(k=>!visible.has(k)),...(keys??[]).map(String)])).slice(0,500)})}} empty={<div className="cf-native-empty">没有匹配的运行记录</div>}/></div></Spin>
+ <Spin spinning={busy}><div className="cf-native-table cf-fixed-record-table cf-execution-list"><Table rowKey="id" columns={cols} dataSource={data?.content??[]} pagination={false} rowSelection={{width:44,selectedRowKeys:selected,onChange:keys=>setSelected(prev=>{const visible=new Set((data?.content??[]).map(r=>r.id));return Array.from(new Set([...prev.filter(k=>!visible.has(k)),...(keys??[]).map(String)])).slice(0,500)})}} empty={<div className="cf-native-empty">没有匹配的运行记录</div>}/></div></Spin>
  <div className="cf-native-actions" style={{marginTop:14}}><Button disabled={page<=1||busy} onClick={()=>setPage(page-1)}>上一页</Button><span className="cf-native-muted">第 {page} 页 · 共 {data?.totalElements??'—'} 条</span><Button disabled={busy||!data||page*PAGE_SIZE>=data.totalElements} onClick={()=>setPage(page+1)}>下一页</Button></div></Card>
  {detailId&&<ExecutionDetail key={detailId+':'+query.get('detailTab')} id={detailId} initialTab={query.get('detailTab')??'outputs'} onClose={closeDetail}/>}
  <Modal title="批量续跑预检与结果" visible={batch} onCancel={()=>{if(!checking&&!running)setBatch(false)}} closable={!checking&&!running} maskClosable={!checking&&!running} width="min(900px, 95vw)" footer={<div className="cf-native-actions"><Button disabled={checking||running} onClick={()=>setBatch(false)}>关闭</Button><Button disabled={!report.length||running} onClick={saveReport}>导出报告</Button>{checks.some(c=>c.eligible)&&<Button theme="solid" disabled={running||checking} onClick={()=>setConfirmRun(true)}>确认续跑 {checks.filter(c=>c.eligible).length} 条</Button>}{!checks.length&&!running&&report.some(r=>r.status!=='续跑成功')&&<Button onClick={()=>preflight(report.filter(r=>r.status!=='续跑成功').map(r=>r.id))}>重新预检未成功项</Button>}</div>}>
- <Spin spinning={checking||running}><p className="cf-native-sub">{checking?'正在只读检查记录，不占用检查点。':running?'正在提交续跑，请勿重复提交。':'共 '+report.length+' 条 · 可续跑 '+checks.filter(c=>c.eligible).length+' 条。实际执行时会重新校验。'}</p>{batchError&&<Banner type="warning" description={batchError} closeIcon={null}/>}<div className="cf-native-table"><Table rowKey="id" dataSource={report} pagination={{pageSize:15}} columns={[{title:'原执行记录',dataIndex:'id',render:(id:string)=>resultLink(id)},{title:'流程',dataIndex:'flowName'},{title:'预检 / 结果',dataIndex:'status'},{title:'原因',dataIndex:'message'},{title:'新执行记录',dataIndex:'newExecutionId',render:(id?:string)=>id?resultLink(id):'—'}]}/></div></Spin></Modal>
+ <Spin spinning={checking||running}><p className="cf-native-sub">{checking?'正在只读检查记录，不占用检查点。':running?'正在提交续跑，请勿重复提交。':'共 '+report.length+' 条 · 可续跑 '+checks.filter(c=>c.eligible).length+' 条。实际执行时会重新校验。'}</p>{batchError&&<Banner type="warning" description={batchError} closeIcon={null}/>}<div className="cf-native-table cf-fixed-record-table cf-execution-batch"><Table rowKey="id" dataSource={report} pagination={{pageSize:15}} columns={[{title:'原执行记录',dataIndex:'id',width:145,render:(id:string)=>resultLink(id)},{title:'流程',dataIndex:'flowName',width:180,render:(v:string)=><strong className="cf-record-name" title={v}>{v||'—'}</strong>},{title:'预检 / 结果',dataIndex:'status',width:125,render:(v:string)=><Cell v={v}/>},{title:'原因',dataIndex:'message',width:280,render:(v:string)=><Cell v={v}/>},{title:'新执行记录',dataIndex:'newExecutionId',width:145,render:(id?:string)=>id?resultLink(id):'—'}]}/></div></Spin></Modal>
+
+ <Modal title="失败归因详情" visible={!!failureDetail} onCancel={()=>setFailureDetail(undefined)} width="min(700px, 94vw)" footer={<div className="cf-native-actions">{copyStatus&&<span role="status" className="cf-native-muted">{copyStatus}</span>}<Button disabled={!failureDetail?.errorMessage} onClick={async()=>{try{await navigator.clipboard.writeText(failureDetail?.errorMessage||'');setCopyStatus('已复制错误')}catch{setCopyStatus('复制失败，请选择原文手动复制。')}}}>复制错误</Button><Button theme="solid" onClick={()=>setFailureDetail(undefined)}>关闭</Button></div>}>
+ {failureDetail&&<div className="cf-execution-failure-detail"><div className="cf-native-actions"><Tag color={statusColor(failureDetail.status)}>{statusLabels[failureDetail.status]||failureDetail.status}</Tag><Tag>{failureLabel(failureDetail)}</Tag><span className="cf-native-muted">{triggerLabels[failureDetail.triggerType||'']||failureDetail.triggerType||'—'}</span></div><p className="cf-native-sub">{failureDetail.flowName||failureDetail.flowId||'未命名流程'}</p>{trialLimit(failureDetail)!=null&&<Banner type="warning" closeIcon={null} description={'此记录包含安全试跑的 '+trialLimit(failureDetail)+' 次请求上限提示。硬上限不可调高；需要完整数据时，请在确认影响后使用正式运行。'}/>}<pre className="cf-native-pre">{failureDetail.errorMessage||'暂无错误原文'}</pre></div>}
+ </Modal>
  <Modal title="确认真实续跑" visible={confirmRun} onCancel={()=>setConfirmRun(false)} onOk={execute} okText="确认执行"><p>将真实续跑 {checks.filter(c=>c.eligible).length} 条通过预检的任务。请确认后执行。</p></Modal>
  </div>
 }
